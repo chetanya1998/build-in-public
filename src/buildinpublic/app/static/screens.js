@@ -97,6 +97,7 @@
     const s = openModal(`<h1 style="font-size:24px">New post</h1>
       ${pre.hint ? `<p class="muted small">${esc(pre.hint)}</p>` : ""}
       <label class="f">Title<input id="np-title" value="${esc(pre.title || "")}" placeholder="What's it about?"></label>
+      ${pre.body ? `<p class="small muted" style="margin-top:-6px">It starts with this outline. Fill each [bracket] with your own story:</p><div class="outline" style="margin-bottom:12px">${esc(pre.body)}</div>` : ""}
       <label class="f">Format<select id="np-fmt">${Object.entries(FORMATS).map(([k, f]) => `<option value="${k}" ${k === (pre.format || "x-short") ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>
       <label class="f">Project<select id="np-proj"><option value="">No project</option>${projects.map((p) => `<option value="${esc(p.key)}" ${p.key === (pre.project || B.project) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
       <label class="f">Post on (optional)<input type="datetime-local" id="np-when" value="${esc(pre.scheduled_for || "")}"></label>
@@ -107,7 +108,8 @@
       const title = s.querySelector("#np-title").value.trim();
       if (!title) return s.querySelector("#np-title").focus();
       const r = await api("/api/post/new", { title, format: s.querySelector("#np-fmt").value, project: s.querySelector("#np-proj").value,
-        scheduled_for: s.querySelector("#np-when").value, session: pre.session || "", body: pre.body || "", attach: pre.attach || [] });
+        scheduled_for: s.querySelector("#np-when").value, session: pre.session || "", body: pre.body || "", attach: pre.attach || [],
+        trend: pre.trend || "" });
       closeModal(); toast("Draft created."); B.go("post", r.post.id);
     });
   };
@@ -191,7 +193,7 @@
           <div class="row" style="margin-top:10px"><button class="btn" id="save">Save</button>
             <span class="small muted" id="saved"></span><span class="spacer"></span>
             <select id="adapt" aria-label="Adapt for another format"><option value="">Adapt for…</option>${Object.entries(FORMATS).filter(([k]) => k !== p.format).map(([k, f]) => `<option value="${k}">${esc(f.name)}</option>`).join("")}</select></div>
-          <div class="tabs2" role="tablist">${[["session", "Session"], ["images", `Images (${p.images.length})`], ["history", `History (${p.history.length})`]].map(([k, l]) =>
+          <div class="tabs2" role="tablist">${[["session", "Session"], ["images", `Images (${p.images.length})`], ["trends", "Trends"], ["history", `History (${p.history.length})`]].map(([k, l]) =>
             `<button role="tab" data-ctx="${k}" aria-selected="${k === ctxTab}">${l}</button>`).join("")}</div>
           <div id="ctx"></div>
         </div>
@@ -217,6 +219,7 @@
 
     async function save(extra = {}) {
       const fields = { format: fmtSel.value, platform: (FORMATS[fmtSel.value] || {}).platform };
+      if (extra.trend) fields.trend = extra.trend;
       const w = $("#when").value;
       if (p.status === "posted") fields.posted_at = w; else fields.scheduled_for = w;
       if ($("#link")) fields.link = $("#link").value.trim();
@@ -281,6 +284,27 @@
           await api("/api/post/detach", { id: p.id, image: b.dataset.detach }); B.views.post(p.id); }));
         box.querySelectorAll("[data-attach]").forEach((b) => b.addEventListener("click", async () => {
           await api("/api/post/attach", { id: p.id, image: b.dataset.attach }); toast("Attached."); B.views.post(p.id); }));
+      } else if (ctxTab === "trends") {
+        box.innerHTML = `<p class="muted">Loading trends…</p>`;
+        api("/api/trends?platform=" + encodeURIComponent(p.platform)).then((t) => {
+          if (ctxTab !== "trends") return;
+          const pats = t.patterns.slice(0, 3), topics = (t.topics.items || []).slice(0, 4);
+          box.innerHTML = `${pats.length ? `<h3 class="muted small">Patterns that went viral on ${esc((t.platforms || {})[p.platform] || p.platform)}</h3>
+              ${pats.map((x, i) => `<div class="panel"><b>${esc(x.pattern_name)}</b><div class="muted small">${esc(x.why)} · ${num(x.engagement)} engagement</div>
+                <div class="outline" style="margin:8px 0">${esc(x.outline)}</div><button class="btn ghost" data-outline="${i}">${body.value.trim() ? "Copy outline" : "Start from this outline"}</button></div>`).join("")}`
+            : `<p class="muted">No patterns saved for this platform yet. Save viral posts from <a href="#/trends">Trends</a>, or right-click a post with the Bip extension.</p>`}
+            ${topics.length ? `<h3 class="muted small">Trending in your topics today</h3>${topics.map((x, i) => `<div class="item" style="cursor:default"><span class="kind">${esc(x.source)}</span>
+              <span><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></span>
+              <span class="when"><button class="btn ghost small" data-ride="${i}">${p.trend === x.url ? "Linked" : "Link to this post"}</button></span></div>`).join("")}` : ""}`;
+          box.querySelectorAll("[data-outline]").forEach((b) => b.addEventListener("click", () => {
+            const o = pats[+b.dataset.outline].outline;
+            if (body.value.trim()) return copy(o);
+            body.value = o; dirty = true; body.dispatchEvent(new Event("input")); body.focus(); toast("Outline in. Fill each [bracket] with your story.", "notebook");
+          }));
+          box.querySelectorAll("[data-ride]").forEach((b) => b.addEventListener("click", async () => {
+            const it = topics[+b.dataset.ride]; await save({ trend: it.url }); p.trend = it.url; toast("Linked. It shows in the gist next to this post."); drawCtx();
+          }));
+        }).catch((e) => { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; });
       } else {
         const h = p.history;
         box.innerHTML = h.length ? `<div>${h.slice().reverse().map((v, i) => { const k = h.length - 1 - i;
@@ -373,6 +397,99 @@
     box.querySelector("[data-newfrom]").addEventListener("click", () => B.newPost({ title: s.title, session: s.ref,
       hint: `From your ${s.agent} session on ${s.day}`, attach: [] }));
   }
+
+  // ---------------------------------------------------------------- Trends
+  let trendPlat = "", openTrend = "";
+  const FMT_FOR = (t) => ({ linkedin: "linkedin", threads: "threads", bluesky: "bluesky", reddit: "reddit" })[t.platform] || "x-short";
+  B.views.trends = async function trends() {
+    const d = await api("/api/trends" + (trendPlat ? "?platform=" + trendPlat : ""));
+    const P = d.platforms, t = d.topics || {};
+    const chips = [["", "All"], ...Object.entries(P).filter(([k]) => k !== "other")];
+    main.innerHTML = `<div class="row"><h1>Trends</h1><span class="spacer"></span><button class="btn ghost" id="refresh">Check sources now</button></div>
+      <p class="muted">Posts that went viral, and why. Bip learns each one's pattern (hook, length, structure, ending) so you can use it for <b>your</b> story; it never copies anyone's words into your drafts.</p>
+      <div class="two">
+        <div>
+          <h2 style="margin-top:12px">Save a viral post</h2>
+          <form class="tform" id="tform">
+            <textarea id="ttext" required placeholder="Paste the whole post here: its text exactly as it appeared." style="min-height:150px"></textarea>
+            <div class="row"><select id="tplat" aria-label="Platform" style="flex:1">${Object.entries(P).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("")}</select>
+              <input id="turl" placeholder="Link to the post (optional)" aria-label="Link" style="flex:2"></div>
+            <div class="metrics">${["likes", "reposts", "replies", "views"].map((m) => `<input id="tm-${m}" placeholder="${m}" aria-label="${m}" inputmode="numeric">`).join("")}</div>
+            <div class="row"><button class="btn">Save as a trend</button><span class="small err" id="terr"></span></div>
+          </form>
+          <p class="small muted">Or, with the Bip extension: right-click any post on X, LinkedIn, Reddit, Threads or Bluesky and choose <b>Save this post as a trend</b>.</p>
+        </div>
+        <div>
+          <h2 style="margin-top:12px">Trending in your topics</h2>
+          <p class="small muted" style="margin-top:-4px">${t.topics ? `${esc((t.topics || []).join(", "))} · checked ${when(t.checked_at)}` : "Not checked yet today."} From Hacker News, Reddit, GitHub, dev.to and Product Hunt.</p>
+          ${(t.items || []).length ? `<div class="list">${t.items.slice(0, 10).map((x, i) => `<div class="item" style="cursor:default"><span class="kind" style="min-width:86px">${esc(x.source)}</span>
+              <span><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><div class="muted small">${esc(x.meta || "")}</div></span>
+              <span class="when"><button class="btn ghost small" data-ride="${i}">Write about this</button></span></div>`).join("")}</div>`
+            : `<div class="empty"><img class="bipav" src="${img("thinking")}" alt=""><span class="muted">Nothing yet. Press <b>Check sources now</b>.</span></div>`}
+        </div>
+      </div>
+      <h2>Patterns that went viral</h2>
+      ${d.patterns.length ? `<div class="two">${d.patterns.map((x, i) => `<div class="panel"><b>${esc(x.pattern_name)}</b>
+          <div class="muted small">${esc(P[x.platform] || x.platform)} · ${esc(x.why)} · ${num(x.engagement)} engagement</div>
+          <div class="outline" style="margin:8px 0">${esc(x.outline)}</div>
+          <button class="btn" data-use="${esc(x.id)}">Use this pattern</button></div>`).join("")}</div>`
+        : `<p class="muted">Save a few viral posts and their patterns show up here, best first.</p>`}
+      <h2>Saved posts</h2>
+      <div class="chips">${chips.map(([k, l]) => `<button data-p="${k}" aria-pressed="${k === trendPlat}">${esc(l)}</button>`).join("")}</div>
+      ${d.saved.length ? `<div class="list">${d.saved.map((x) => `<div class="sess" data-tid="${esc(x.id)}"><div class="head">
+          <span class="kind">${esc(x.platform_name)}</span><b>${esc(x.pattern_name)}</b>
+          <span class="muted small">${num(x.engagement)} engagement · ${esc(x.source)} · ${when(x.saved_at)}</span>
+          <div class="muted small" style="flex-basis:100%">${esc(x.text.replace(/\s+/g, " ").slice(0, 140))}${x.text.length > 140 ? "…" : ""}</div></div><div class="body"></div></div>`).join("")}</div>`
+        : `<div class="empty"><img class="bipav" src="${img("notebook")}" alt=""><span class="muted">No trends saved${trendPlat ? " for this platform" : ""} yet.</span></div>`}`;
+    const byId = Object.fromEntries(d.saved.map((x) => [x.id, x]));
+    const use = (x) => B.newPost({ body: x.outline, format: FMT_FOR(x), title: "", hint: `Using the pattern “${x.pattern_name}”` });
+    main.querySelector("#refresh").addEventListener("click", async (e) => {
+      e.target.disabled = true; e.target.textContent = "Checking…";
+      try { await api("/api/trends/refresh", {}); toast("Fresh trends are in."); } catch (err) { toast(err.message, "thinking"); }
+      B.views.trends();
+    });
+    main.querySelector("#tform").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const metrics = {}; ["likes", "reposts", "replies", "views"].forEach((m) => { const v = main.querySelector("#tm-" + m).value.trim(); if (v) metrics[m] = v; });
+      try {
+        const r = await api("/api/trends/add", { text: main.querySelector("#ttext").value, platform: main.querySelector("#tplat").value,
+          url: main.querySelector("#turl").value.trim(), metrics });
+        openTrend = r.trend.id; toast(`Saved: ${r.trend.pattern_name}.`); B.views.trends();
+      } catch (err) { main.querySelector("#terr").textContent = err.message; }
+    });
+    main.querySelectorAll("[data-ride]").forEach((b) => b.addEventListener("click", () => {
+      const x = t.items[+b.dataset.ride];
+      B.newPost({ title: x.title, trend: x.url, hint: `Riding the trend: ${x.title} (${x.source}). Tie it to something you built or learned.` });
+    }));
+    main.querySelectorAll("[data-use]").forEach((b) => b.addEventListener("click", () => use(byId[b.dataset.use] || d.saved.find((s) => s.id === b.dataset.use))));
+    main.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => { trendPlat = b.dataset.p; B.views.trends(); }));
+    const expandTrend = (el) => {
+      const box = el.querySelector(".body");
+      if (box.innerHTML) { box.innerHTML = ""; return; }
+      const x = byId[el.dataset.tid], pt = x.pattern;
+      box.innerHTML = `<div class="two" style="padding:10px 0"><div>
+          <h3 class="muted small">The post (for reference only)</h3><div class="notes">${esc(x.text)}</div>
+          ${x.url ? `<p class="small"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open the original ↗</a></p>` : ""}
+          <h3 class="muted small">Its numbers</h3><div class="metrics">${["likes", "reposts", "replies", "views"].map((m) =>
+            `<input data-m="${m}" value="${esc((x.metrics || {})[m] ?? "")}" placeholder="${m}" aria-label="${m}" inputmode="numeric">`).join("")}</div>
+        </div><div>
+          <h3 class="muted small">Why it worked</h3>
+          <div class="pat"><span>${esc(pt.hook_why)}</span><span>${num(pt.chars)} chars · ${pt.words} words</span><span>${pt.paragraphs} paragraphs</span>
+            ${pt.thread ? "<span>thread</span>" : ""}${pt.list_items >= 3 ? `<span>list of ${pt.list_items}</span>` : ""}
+            <span>${Math.round(pt.short_line_ratio * 100)}% short lines</span><span>first line ${pt.first_line_chars} chars</span>
+            <span>ends with a ${esc(pt.ending)}</span>${pt.emoji ? `<span>${pt.emoji} emoji</span>` : ""}${pt.hashtags ? `<span>${pt.hashtags} hashtags</span>` : ""}${x.media ? "<span>has media</span>" : ""}</div>
+          <h3 class="muted small">Outline for your story</h3><div class="outline">${esc(x.outline)}</div>
+          <div class="row" style="margin-top:10px"><button class="btn" data-use2>Use this pattern</button><button class="btn ghost" data-rm>Remove</button></div>
+        </div></div>`;
+      box.querySelector("[data-use2]").addEventListener("click", () => use(x));
+      box.querySelector("[data-rm]").addEventListener("click", async () => { await api("/api/trends/remove", { id: x.id }); toast("Removed.", "notebook"); B.views.trends(); });
+      box.querySelectorAll("[data-m]").forEach((i) => i.addEventListener("change", async () => {
+        const r = await api("/api/trends/metrics", { id: x.id, metrics: { [i.dataset.m]: i.value } }); byId[x.id] = r.trend; toast("Numbers saved.", "notebook");
+      }));
+    };
+    main.querySelectorAll("[data-tid] .head").forEach((h) => h.addEventListener("click", () => expandTrend(h.parentElement)));
+    if (openTrend) { const el = main.querySelector(`[data-tid="${openTrend}"]`); openTrend = ""; if (el) { expandTrend(el); el.scrollIntoView({ block: "center" }); } }
+  };
 
   // ---------------------------------------------------------------- Media
   let MEDIA = [];

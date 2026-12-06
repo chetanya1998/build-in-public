@@ -147,6 +147,12 @@ def build(day: dt.date | None = None, send: bool = False, research_on: bool | No
               "- One number: time, size, speed, users. Anything with a before and after.",
               "- One screenshot of whatever you're building: say \"capture this\" to your agent.", ""]
 
+    try:  # viral patterns you saved and today's trending topics (local files only here)
+        from . import viral
+        L += viral.gist_section()
+    except Exception:
+        pass
+
     st = state()
     pend = [k for k in st.get("pending_projects", []) if projects.get(k, {}).get("status") == "new"]
     if pend:

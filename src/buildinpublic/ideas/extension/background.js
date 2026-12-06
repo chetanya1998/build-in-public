@@ -92,6 +92,77 @@ chrome.permissions.onAdded.addListener(async (p) => {
   sync();
 });
 
+// ---------------------------------------------------------------- viral trends
+// Right-click a post on these sites → "Save this post as a trend". The click grants this one
+// tab for this one moment (activeTab); Bip has no standing access to any social site.
+const TREND_PAGES = ["https://x.com/*", "https://twitter.com/*", "https://*.linkedin.com/*", "https://*.reddit.com/*",
+  "https://*.threads.net/*", "https://*.threads.com/*", "https://bsky.app/*"];
+
+function setupMenu() {
+  chrome.contextMenus.removeAll(() => chrome.contextMenus.create({ id: "bip-trend", title: "Save this post as a trend (Bip)",
+    contexts: ["selection", "page", "link", "image", "video"], documentUrlPatterns: TREND_PAGES }));
+}
+
+// Runs inside the page, only when you click. Reads the post you right-clicked (or selected):
+// its text and its public counts. It never reads form fields or what you type.
+function grabPost(selected) {
+  const FIELDS = "input, textarea, select, [contenteditable='true'], [role='textbox']";
+  const sel = window.getSelection();
+  let el = sel && sel.rangeCount && sel.toString().trim() ? sel.getRangeAt(0).commonAncestorContainer : null;
+  if (el && el.nodeType === 3) el = el.parentElement;
+  if (!el) { const hov = document.querySelectorAll(":hover"); el = hov[hov.length - 1] || null; }
+  const box = el && el.closest('[data-testid="tweet"], article, .feed-shared-update-v2, [data-urn^="urn:li:activity"], shreddit-post, [data-testid="post-container"], div[data-pressable-container]');
+  const pick = (root, sels) => { for (const s of sels) { const n = root && root.querySelector(s); if (n && !n.closest(FIELDS)) return n.innerText.trim(); } return ""; };
+  let text = box ? pick(box, ['[data-testid="tweetText"]', ".update-components-text", ".feed-shared-inline-show-more-text",
+    '[slot="text-body"]', '[data-testid="postText"]']) : "";
+  if (box && box.tagName === "SHREDDIT-POST") text = [box.getAttribute("post-title"), text].filter(Boolean).join("\n\n");
+  if (!text) text = (selected || "").trim();
+  if (!text && box && !box.closest(FIELDS)) text = box.innerText.trim().slice(0, 6000);
+  const metrics = {};
+  const num = (s) => { const m = String(s || "").replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*([KkMm]?)/); return m ? Math.round(parseFloat(m[1]) * ({ k: 1e3, m: 1e6 }[m[2].toLowerCase()] || 1)) : 0; };
+  const KEYS = [["views", /views?/i], ["likes", /likes?|reactions?/i], ["reposts", /reposts?|retweets?|shares?/i],
+                ["replies", /repl(y|ies)/i], ["comments", /comments?/i], ["upvotes", /upvotes?|points?/i]];
+  if (box) {
+    box.querySelectorAll("[aria-label]").forEach((n) => {
+      const label = n.getAttribute("aria-label");
+      for (const [k, rx] of KEYS) if (rx.test(label) && num(label) && !metrics[k]) { metrics[k] = num(label); break; }
+    });
+    if (box.tagName === "SHREDDIT-POST") { metrics.upvotes = num(box.getAttribute("score")); metrics.comments = num(box.getAttribute("comment-count")); }
+    const li = box.querySelector(".social-details-social-counts__reactions-count"); if (li) metrics.likes = num(li.innerText);
+  }
+  const link = box && (box.querySelector('a[href*="/status/"]') || box.querySelector('a[href*="/feed/update/"]') || box.querySelector('a[href*="/post/"]'));
+  const permalink = box && box.getAttribute("permalink");
+  return { text, metrics, media: !!(box && box.querySelector("video, img[src*='media'], img[src*='dms'], img[src*='preview']")),
+           url: permalink ? location.origin + permalink : link ? link.href : location.href };
+}
+
+function showSaved(message, ok) {
+  const d = document.createElement("div");
+  d.textContent = message;
+  d.style.cssText = "position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483647;padding:10px 16px;border-radius:12px;" +
+    "font:600 13.5px -apple-system,Segoe UI,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);color:#fff;background:" + (ok ? "#1f1d1a" : "#c2410c");
+  document.documentElement.appendChild(d);
+  setTimeout(() => d.remove(), 3200);
+}
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== "bip-trend" || !tab || !tab.id) return;
+  const host = hostOf(tab.url);
+  const [res] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: grabPost, args: [info.selectionText || ""] }).catch(() => [null]);
+  const post = res && res.result;
+  let msg, ok = false;
+  if (!post || !post.text || post.text.length < 15) msg = "Bip couldn't find the post. Select its text, then right-click and try again.";
+  else {
+    const r = await toHost({ type: "trend", site: host, text: post.text, url: post.url, metrics: post.metrics, media: post.media });
+    ok = !!r.ok;
+    msg = r.ok ? `Saved as a trend: ${r.pattern}. It's in Trends in your dashboard.`
+      : r.error === "not-connected" ? "Open the Build in Public app (or run buildinpublic ideas connect) first." : r.error || "Couldn't save it.";
+  }
+  chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showSaved, args: [msg, ok] }).catch(() => {});
+});
+
+chrome.runtime.onInstalled.addListener(() => setupMenu());
+chrome.runtime.onStartup.addListener(() => setupMenu());
 chrome.runtime.onInstalled.addListener(() => sync());
 chrome.runtime.onStartup.addListener(() => sync());
 

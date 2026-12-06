@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .. import __version__, notify, postindex, updates
+from .. import __version__, notify, postindex, updates, viral
 from ..core import app_home, load_config, read_json, save_config, state, write_json
 from ..ideas import install as ideas_install
 from ..ideas import store
@@ -234,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
         if path == "/api/update":
             return self._json(updates.status())
+        if path == "/api/trends":
+            return self._json({"saved": viral.saved(one("platform")), "topics": viral.topics_today(),
+                               "patterns": viral.top_patterns(one("platform"), 5), "platforms": viral.PLATFORMS})
         if path == "/api/header":
             return self._json({"update": updates.status(), "ideas": {"enabled": bool(store.settings().get("enabled")),
                                                                      "paused": store.consent()["paused"]}})
@@ -309,6 +312,19 @@ class Handler(BaseHTTPRequestHandler):
             if not journal.set_project(str(d.get("key", "")), status=st):
                 raise ValueError("no such project")
             return self._json({"ok": True, "projects": data.projects()})
+        if path == "/api/trends/add":
+            r = viral.add(str(d.get("text", "")), str(d.get("platform", "")), str(d.get("url", "")),
+                          d.get("metrics") or {}, source="pasted", note=str(d.get("note", "")))
+            return self._json({"ok": True, "trend": r})
+        if path == "/api/trends/metrics":
+            try:
+                return self._json({"ok": True, "trend": viral.update_metrics(str(d.get("id", "")), d.get("metrics") or {})})
+            except KeyError:
+                return self._json({"error": "no such trend"}, 404)
+        if path == "/api/trends/remove":
+            return self._json({"ok": viral.remove(str(d.get("id", "")))})
+        if path == "/api/trends/refresh":
+            return self._json(viral.refresh_topics())
         if path == "/api/update/check":
             return self._json(updates.check(notify_fn=None))
         if path == "/api/update/apply":
@@ -333,7 +349,8 @@ class Handler(BaseHTTPRequestHandler):
                 p = postindex.create(str(d.get("title") or "Untitled post"), str(d.get("body") or ""),
                                      str(d.get("format") or "x-short"), d.get("project") or None,
                                      str(d.get("scheduled_for") or ""), str(d.get("session") or ""),
-                                     [str(a) for a in d.get("attach") or [] if data.safe_file(str(a))])
+                                     [str(a) for a in d.get("attach") or [] if data.safe_file(str(a))],
+                                     trend=str(d.get("trend") or ""))
                 return self._json({"ok": True, "post": postindex.summary(p)})
             if action == "save":
                 p = postindex.save(pid, body=d.get("body"), title=d.get("title"), fields=d.get("fields") or {}, mtime=mtime)
@@ -399,7 +416,7 @@ class App:
         first = True
         while first or not self._stop.wait(60):
             first = False
-            for job in (lambda: postindex.remind(say), lambda: updates.maybe_check(notify_fn=say),
+            for job in (lambda: postindex.remind(say), lambda: updates.maybe_check(notify_fn=say), viral.maybe_refresh,
                         lambda: idle.check(self.started, notify_fn=say)):
                 try:
                     job()

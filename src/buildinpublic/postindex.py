@@ -266,7 +266,8 @@ def restore(pid: str, index: int) -> dict:
 
 
 def create(title: str, body: str = "", fmt: str = "x-short", project: str | None = None,
-           scheduled_for: str = "", session: str = "", attach: list | None = None, status: str = "draft") -> dict:
+           scheduled_for: str = "", session: str = "", attach: list | None = None, status: str = "draft",
+           trend: str = "") -> dict:
     fmt = fmt if fmt in FORMATS else "x-short"
     folder = app_home() / "posts"
     if project:
@@ -283,7 +284,7 @@ def create(title: str, body: str = "", fmt: str = "x-short", project: str | None
         n += 1
     meta = {"status": normalize_status(status), "platform": FORMATS[fmt]["platform"], "format": fmt, "date": day,
             "project": project or "", "session": session, "scheduled_for": scheduled_for,
-            "attach": ", ".join(attach or [])}
+            "attach": ", ".join(attach or []), "trend": trend if trend.startswith("https://") else ""}
     _write(f, render_text(meta, title, body))
     return _record(f, project)
 

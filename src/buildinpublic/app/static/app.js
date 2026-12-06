@@ -66,7 +66,7 @@
     const view = B.views[name] ? name : "today";
     const navName = view === "post" ? "posts" : view === "sites" ? "ideas" : view;
     document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === navName ? "page" : "false"));
-    main.className = ["posts", "post", "calendar", "media"].includes(view) ? "wide" : "";
+    main.className = ["posts", "post", "calendar", "media", "trends"].includes(view) ? "wide" : "";
     B.current = view;
     Promise.resolve(B.views[view](decodeURIComponent(arg))).catch((e) => {
       main.innerHTML = `<div class="empty"><img class="bipav" src="${img("thinking")}" alt=""><div><h1>Hmm.</h1><p class="err">Couldn't load this: ${esc(e.message)}</p></div></div>`;

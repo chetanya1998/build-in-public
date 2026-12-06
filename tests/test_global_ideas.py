@@ -209,7 +209,7 @@ class Extension(unittest.TestCase):
         # No site is granted up front except the two chat sites' content scripts;
         # anything else needs the browser's own permission prompt (optional permissions).
         self.assertNotIn("host_permissions", m)
-        self.assertEqual(set(m["permissions"]), {"nativeMessaging", "scripting", "activeTab"})
+        self.assertEqual(set(m["permissions"]), {"nativeMessaging", "scripting", "activeTab", "contextMenus"})
         self.assertEqual(m["optional_host_permissions"], ["https://*/*"])
         allowed = {"https://claude.ai/*", "https://chatgpt.com/*", "https://chat.openai.com/*"}
         for cs in m["content_scripts"]:

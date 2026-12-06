@@ -55,6 +55,17 @@ def handle(msg: dict) -> dict:
         info = store.site_info(host)
         return {"ok": True, "host": host, "allowed": store.site_allowed(host), "blocked": store.blocked(host),
                 "valid": store.valid_host(host), "kind": (info or {}).get("kind"), "name": (info or {}).get("name")}
+    if t == "trend":
+        # You right-clicked a post and chose "Save this post as a trend". Only social sites, never blocked ones.
+        from .. import viral
+        if store.blocked(site) or viral.HOSTS.get(site) is None:
+            return {"ok": False, "error": "Bip saves trends from X, LinkedIn, Reddit, Threads and Bluesky"}
+        try:
+            r = viral.add(str(msg.get("text") or ""), viral.HOSTS[site], str(msg.get("url") or ""),
+                          msg.get("metrics") or {}, source="saved", media=bool(msg.get("media")))
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "id": r["id"], "pattern": r["pattern_name"]}
     # Everything below is about one page on one site: the site must be allowed.
     if not store.site_allowed(site):
         return {"ok": False, "error": "site not allowed"}

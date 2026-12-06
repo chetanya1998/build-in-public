@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from . import __version__, agent_auth, brief, integrations, journal, notify, nudge, readers, research, scheduler, shots
-from .core import (agent_dirs, app_home, fmt_minutes, load_config, os_name, python_cmd, save_config,
+from .core import (agent_dirs, clip, app_home, fmt_minutes, load_config, os_name, python_cmd, save_config,
                    set_config_value, state, today)
 
 
@@ -185,12 +185,44 @@ def cmd_research(a):
 def cmd_summary(a):
     f = brief.build(_day(a.date), send=a.send, research_on=not a.no_research)
     print(f.read_text(encoding="utf-8"))
-    if a.send:  # the scheduled daily job also does the weekly update check
+    if a.send:  # the scheduled daily job also does the weekly update check and today's trends
         try:
             from . import updates
             updates.maybe_check(notify_fn=lambda m: notify.desktop(m))
         except Exception:
             pass
+        if not a.no_research:
+            try:
+                from . import viral
+                viral.maybe_refresh()
+            except Exception:
+                pass
+
+
+def cmd_trend(a):
+    from . import viral
+    if a.action == "add":
+        text = " ".join(a.text) if a.text else sys.stdin.read()
+        metrics = {k: getattr(a, k) for k in ("likes", "reposts", "replies", "views") if getattr(a, k)}
+        try:
+            r = viral.add(text, a.platform or "", a.url or "", metrics, source="cli")
+        except ValueError as e:
+            sys.exit(str(e))
+        print(f"Saved {r['id']} · {r['platform_name']} · {r['pattern_name']}")
+        print(f"Why it works: {r['pattern']['hook_why']}.\n\nOutline for your own story:\n{r['outline']}")
+    elif a.action == "list":
+        rows = viral.saved(a.platform or "")
+        if not rows:
+            print("No trends saved yet. Paste one: buildinpublic trend add --platform x < post.txt")
+        for r in rows[:30]:
+            print(f"{r['id']}  {r['platform_name']:<8} {r['engagement']:>7}  {r['pattern_name']}  · {clip(r['text'], 60)}")
+    elif a.action == "topics":
+        t = viral.refresh_topics() if a.refresh else (viral.topics_today() or viral.refresh_topics())
+        print(f"Trending in {', '.join(t.get('topics', []))} ({t.get('day')}):")
+        for i in t.get("items", [])[:15]:
+            print(f"  {i['source']:<13} {clip(i['title'], 80)}\n                {i['url']}")
+    elif a.action == "rm":
+        print("Removed." if a.text and viral.remove(a.text[0]) else "No saved trend with that id.")
 
 
 def cmd_update(a):
@@ -522,6 +554,15 @@ def main(argv=None):
 
     from .ideas import commands as ideas_commands
     ideas_commands.register(sub)
+    s = sub.add_parser("trend", help="viral trends: add a post you saw, list them, or see trending topics")
+    s.add_argument("action", choices=["add", "list", "topics", "rm"])
+    s.add_argument("text", nargs="*", help="add: the post's text (or pipe it in) · rm: the trend's id")
+    s.add_argument("--platform", choices=["x", "linkedin", "reddit", "threads", "bluesky", "other"])
+    s.add_argument("--url")
+    for m in ("likes", "reposts", "replies", "views"):
+        s.add_argument(f"--{m}")
+    s.add_argument("--refresh", action="store_true", help="topics: check the sources again now")
+    s.set_defaults(fn=cmd_trend)
     s = sub.add_parser("update", help="check GitHub for a new version and install it (keeps your data)")
     s.add_argument("--check", action="store_true", help="only check, don't install")
     s.add_argument("--yes", action="store_true", help="install without asking")

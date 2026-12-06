@@ -464,6 +464,79 @@ footer nav { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap }
 @media (max-width: 480px) { .ch-facts { grid-template-columns: 1fr; gap: 2px } .ch-facts dd { margin-bottom: 10px } }
 @media (prefers-reduced-motion: reduce) { .entry, .brief { animation: none } }
 @media (max-width: 520px) { section { padding-block: 56px } .hero { padding-block: 40px 56px } }
+
+/* who it's for: two journeys */
+.jr-switch { display: inline-flex; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); margin-bottom: 26px }
+.jr-switch button { font: 500 14px/1 var(--display); padding: 10px 16px; border-radius: 999px; border: 0; background: none; color: var(--muted); cursor: pointer }
+.jr-switch button[aria-selected="true"] { background: var(--fg); color: var(--bg) }
+.jr-switch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
+.jr { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 36px; align-items: start }
+.jr > * { min-width: 0 }
+.jr .who { font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink) }
+.jr h3 { font-size: 26px; line-height: 1.2; margin: 10px 0 12px; letter-spacing: -.01em }
+.jr .pain { color: var(--muted); font-size: 16.5px }
+.jr .result { margin-top: 18px; padding: 16px 18px; border-radius: var(--r); background: var(--ink-soft); color: var(--fg); font-size: 15.5px }
+.jr .result b { color: var(--ink) }
+.flow { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); display: grid; gap: 0 }
+.flow li { position: relative; padding: 0 0 22px 24px }
+.flow li:last-child { padding-bottom: 0 }
+.flow li::before { content: ""; position: absolute; left: -6px; top: 6px; width: 11px; height: 11px; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink) }
+.flow time { font: 500 12px/1 var(--mono); color: var(--muted) }
+.flow b { display: block; margin: 6px 0 3px; font-size: 16px }
+.flow p { color: var(--muted); font-size: 15px; margin: 0 }
+.flow kbd, .new-grid kbd { font: 500 11.5px/1 var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; padding: 2px 5px; border-radius: 5px; background: var(--surface) }
+@media (max-width: 860px) { .jr { grid-template-columns: 1fr; gap: 24px } }
+
+/* what's new */
+.ver-tag { display: inline-flex; gap: 8px; align-items: center; font: 500 12px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); padding: 6px 10px; border-radius: 999px; width: max-content }
+.new-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line) }
+.new-grid > div { padding: 22px 20px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; gap: 8px; align-content: start; min-width: 0 }
+.new-grid .ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--ink-soft); color: var(--ink); font-size: 17px }
+.new-grid h3 { font-size: 17px; line-height: 1.3 }
+.new-grid p { color: var(--muted); font-size: 14.5px; margin: 0 }
+.new-grid .beta { font: 500 10.5px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 6px; margin-left: 6px; vertical-align: 2px }
+@media (max-width: 1000px) { .new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 560px) { .new-grid { grid-template-columns: 1fr } }
+.safe { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px 22px; color: var(--muted); font-size: 14.5px }
+.safe span::before { content: "✓"; color: var(--ok); font-weight: 700; margin-right: 7px }
+
+/* trends */
+.tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start }
+.tr > * { min-width: 0 }
+.tr h3 { font-size: 18px; margin: 0 0 10px }
+.tr ol { margin: 0 0 26px; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: t }
+.tr ol li { counter-increment: t; display: grid; grid-template-columns: 28px 1fr; gap: 6px; color: var(--muted); font-size: 15.5px }
+.tr ol li::before { content: counter(t); width: 24px; height: 24px; border-radius: 50%; background: var(--ink-soft); color: var(--ink); display: grid; place-items: center; font: 600 12.5px/1 var(--mono) }
+.tr ol li b { color: var(--fg) }
+.tcard { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); overflow: hidden }
+.tcard .top { padding: 16px 18px; border-bottom: 1px solid var(--line); display: grid; gap: 10px }
+.tcard .meta { display: flex; justify-content: space-between; gap: 10px; font: 500 12px/1.3 var(--mono); color: var(--muted) }
+.tcard .post { white-space: pre-line; font-size: 14.5px; line-height: 1.55 }
+.tcard .why { padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line) }
+.tcard .why span { font: 500 11.5px/1 var(--mono); padding: 6px 8px; border-radius: 999px; background: var(--ink-soft); color: var(--ink) }
+.tcard .out { padding: 14px 18px 18px }
+.tcard .out pre { margin: 8px 0 0; white-space: pre-wrap; font: 13px/1.55 var(--mono); color: var(--fg); background: var(--bg); border: 1px dashed var(--line); border-radius: 10px; padding: 12px }
+.tcard .lbl { font: 500 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+@media (max-width: 900px) { .tr { grid-template-columns: 1fr } }
+
+/* app screenshots */
+.shots-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 30px }
+.shots-3 figure { margin: 0; display: grid; gap: 8px; align-content: start }
+.shots-3 img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 18px 40px -28px rgba(0,0,0,.35) }
+.shots-3 h3 { font-size: 16px } .shots-3 p { color: var(--muted); font-size: 14.5px; margin: 0 }
+.dash-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+@media (max-width: 760px) { .dash-grid.two { grid-template-columns: 1fr } }
+.soon { font: 500 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 3px 7px; margin-left: 6px; vertical-align: 2px }
+@media (max-width: 860px) { .shots-3 { grid-template-columns: 1fr } }
+
+/* roadmap */
+.road { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px }
+.road > div { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); padding: 20px; display: grid; gap: 12px; align-content: start; min-width: 0 }
+.road h3 { font-size: 15px; font-family: var(--mono); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center }
+.road h3 i { width: 8px; height: 8px; border-radius: 50% } .road .next h3 i { background: var(--ok) } .road .plan h3 i { background: var(--ink) } .road .expl h3 i { background: var(--muted) }
+.road ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 14px }
+.road li b { display: block; font-size: 15.5px } .road li span { color: var(--muted); font-size: 14.5px }
+@media (max-width: 900px) { .road { grid-template-columns: 1fr } }
 </style>
 <script>document.documentElement.classList.add('js'); try { var t = localStorage.getItem('bip-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch (e) {}</script>
 
@@ -471,7 +544,7 @@ footer nav { display: flex; gap: 18px; margin-left: auto; flex-wrap: wrap }
   <div class="wrap">
     <a class="brand" href="#top"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" class="mk-bg"/><path d="M6.5 24.5h19" class="mk-base"/><path d="M7 23.5C13 22.6 16.5 19 19.2 15.2S23.2 9.4 24.6 8.3" class="mk-line"/><circle cx="24.8" cy="8.2" r="3.4" class="mk-dot"/></svg>Build Your Product in Public</a>
     <nav class="links" aria-label="Sections">
-      <a href="#how">How it works</a><a href="#demo">Demo</a><a href="#commands">Commands</a><a href="#dashboard">Dashboard</a><a href="#privacy">Privacy</a><a href="#troubleshoot">Troubleshoot</a><a href="#contribute">Contribute</a><a href="#faq">FAQ</a>
+      <a href="#who">Who it's for</a><a href="#how">How it works</a><a href="#new">What's new</a><a href="#dashboard">Dashboard</a><a href="#trends">Trends</a><a href="#roadmap">Roadmap</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a>
     </nav>
     <button class="theme" type="button" aria-label="Switch to dark mode" title="Switch theme">
       <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -602,6 +675,76 @@ When it's done, tell me what it installed, and remind me to open a new terminal 
           <p>extra hours. It reads the sessions your agents already save.</p>
           <small>Claude Code, Codex and Antigravity</small>
         </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="who">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <div class="eyebrow">Who it's for</div>
+        <h2>You build with AI every day. <em>You just don't know what to post.</em></h2>
+        <p class="lede">Two kinds of builders, one problem: the work is real, the story is there, and none of it gets out. Pick yours.</p>
+      </div>
+      <div data-journeys data-reveal>
+        <div class="jr-switch" role="tablist" aria-label="Pick your journey">
+          <button role="tab" aria-selected="true" aria-controls="jr-dev" id="jr-dev-tab" data-jr="dev">I'm a developer</button>
+          <button role="tab" aria-selected="false" aria-controls="jr-founder" id="jr-founder-tab" data-jr="founder">I'm a startup founder</button>
+        </div>
+        <div class="jr" id="jr-dev" role="tabpanel" aria-labelledby="jr-dev-tab">
+          <div>
+            <div class="who">The developer</div>
+            <h3>You ship something real almost every day. By evening, you can't remember what was worth saying.</h3>
+            <p class="pain">You code with Claude Code, Codex or Antigravity. The bug you fought for two hours, the benchmark that dropped by half, the screen that finally looks right: all of it is in your sessions, and none of it becomes a post.</p>
+            <div class="result"><b>By Friday:</b> a week of real posts, each with the actual anecdote, from work you already did.</div>
+          </div>
+          <ol class="flow">
+            <li><time>09:40</time><b>You code, as always</b><p>Every session is journaled on your machine: what you asked, what got built, the files, the struggle and the fix.</p></li>
+            <li><time>13:15</time><b>Tests go green after a fight</b><p>Your agent asks <i>"Capture this for today's story?"</i> One yes, and you get a clean terminal image to post.</p></li>
+            <li><time>16:00</time><b>Your agent tests the app in a browser</b><p>Its screenshots wait in Media for your OK. Nothing is used without it.</p></li>
+            <li><time>19:00</time><b>The daily gist arrives</b><p>A notification and an email: 5 to 7 posts from your day, matched to what's trending in your stack.</p></li>
+            <li><time>19:05</time><b>Open the app, pick one, post it</b><p>Edit it with a live X or LinkedIn preview, schedule it on the Calendar, copy it, post it yourself. Bip reminds you when it's time.</p></li>
+          </ol>
+        </div>
+        <div class="jr" id="jr-founder" role="tabpanel" aria-labelledby="jr-founder-tab" hidden>
+          <div>
+            <div class="who">The startup founder</div>
+            <h3>Your best thinking happens in ChatGPT and Claude. None of it feels "post-worthy".</h3>
+            <p class="pain">Pricing, positioning, who to sell to, what to build next: you brainstorm it with AI every day, sketch it on a whiteboard, then close the tab. There's no shipped feature to show, so you post nothing.</p>
+            <div class="result"><b>Before launch:</b> your thinking becomes your audience, so launch day starts with people who already care.</div>
+          </div>
+          <ol class="flow">
+            <li><time>08:30</time><b>Brainstorm pricing with Claude or ChatGPT</b><p>When the reply lands and you stop typing, Bip asks once: <i>keep this chat for your posts?</i> One click, and it's kept, on your computer.</p></li>
+            <li><time>11:00</time><b>Map the launch on Excalidraw or Miro</b><p>Bip keeps the words on the board. Press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> to keep a picture too.</p></li>
+            <li><time>14:00</time><b>A founder's post takes off on LinkedIn</b><p>Right-click it, <i>Save this post as a trend</i>. Bip works out why it worked: the hook, the shape, the ending.</p></li>
+            <li><time>16:30</time><b>A quiet hour</b><p>Bip notices nothing's been kept for a while and asks <i>"Working on anything? Tell me in a line."</i> That line is tomorrow's post.</p></li>
+            <li><time>19:00</time><b>Ideas become posts</b><p>Open a kept chat, press <i>Make a post from this</i>, start from a viral pattern's outline, and write it in your own words. You still post it yourself.</p></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="new">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <div class="ver-tag">New in 0.4</div>
+        <h2>An app you open, <em>a pet that keeps your ideas.</em></h2>
+        <p class="lede">Everything below runs on your computer, works with the journal you already have, and never posts for you.</p>
+      </div>
+      <div class="new-grid" data-reveal>
+        <div><span class="ic" aria-hidden="true">◐</span><h3>The Build in Public app</h3><p>Setup adds it to Applications, the Start menu or your app menu. Double-click it: your dashboard opens and Bip says hi.</p></div>
+        <div><span class="ic" aria-hidden="true">▦</span><h3>A real dashboard</h3><p>Today, Posts on a board, an editor with live previews and history, Calendar, Timeline and Media, across every project.</p></div>
+        <div><span class="ic" aria-hidden="true">✎</span><h3>Think in Public <span class="beta">Beta</span></h3><p>Bip keeps the brainstorming chats you choose from Claude and ChatGPT. It asks once per chat, and only after you've stopped typing.</p></div>
+        <div><span class="ic" aria-hidden="true">◇</span><h3>Whiteboards and your sites</h3><p>Add Excalidraw, Miro, FigJam, tldraw, Notion, Gemini or any site. The browser asks you first. Snap a board with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</p></div>
+        <div><span class="ic" aria-hidden="true">↗</span><h3>Viral trends</h3><p>Save posts that took off, paste them in, and see what's trending in your topics daily. Borrow the pattern, ride the topic.</p></div>
+        <div><span class="ic" aria-hidden="true">☾</span><h3>A nudge when it's quiet</h3><p>If you're at your computer and nothing's been kept for an hour, Bip asks once. Never in quiet hours, never while you're away.</p></div>
+        <div><span class="ic" aria-hidden="true">◷</span><h3>Reminders when it's time</h3><p>Schedule a post for 9:30 and Bip reminds you then, with the text ready to copy. It doesn't post it for you.</p></div>
+        <div><span class="ic" aria-hidden="true">⇣</span><h3>One-click updates</h3><p>Once a week Bip checks for a new version. Press Update: it installs, reopens, and keeps every post, chat and setting.</p></div>
+      </div>
+      <div class="safe" data-reveal>
+        <span>Never reads passwords, keys or what you type</span><span>Steps away on sign-in and payment pages</span><span>Email, banking and password sites can't be added</span><span>No open network port: the browser talks to the app directly</span>
       </div>
     </div>
   </section>
@@ -842,38 +985,34 @@ When it's done, tell me what it installed, and remind me to open a new terminal 
   <section id="dashboard">
     <div class="wrap">
       <div class="head" data-reveal>
-        <div class="dev-tag">Under development</div>
         <div class="eyebrow">Dashboard</div>
         <h2>Every post, every project, <em>one calm place.</em></h2>
-        <p class="lede">Your gists, drafts, schedule and research, across every project, in one local page. <code>buildinpublic dashboard</code> will open it on your computer. It reads the same files as the CLI, so nothing new leaves your machine, and it never posts for you.</p>
+        <p class="lede">Your posts, schedule, sessions, screenshots, ideas and trends, across every project, in an app you double-click. It reads the same files as the CLI and the skill, so nothing new leaves your machine, and it never posts for you.</p>
       </div>
       <figure class="dash-hero" data-reveal>
-        <img class="light" src="assets/dash-today.webp" width="1500" height="968" alt="The dashboard's Today screen: a friendly mascot, three things that need you, tonight's post ideas and screenshots to review" loading="lazy">
-        <img class="dark" src="assets/dash-today-dark.webp" width="1500" height="968" alt="The same Today screen in dark mode" loading="lazy">
+        <img class="light" src="assets/app-today.webp" width="1600" height="1033" alt="The Build in Public app's Today screen: Bip says hi, a box to jot a thought, today's numbers and the posts that need you" loading="lazy">
+        <img class="dark" src="assets/app-today-dark.webp" width="1600" height="1033" alt="The same Today screen in dark mode" loading="lazy">
       </figure>
       <div class="start" data-reveal>
         <div>
-          <h3>How you'll start it</h3>
-          <p>One command, from any folder. Nothing to configure, and nothing leaves your computer.</p>
+          <h3>How you start it</h3>
+          <p>Setup adds the app for you. Your progress is always there, because it all lives in your Build in Public folder.</p>
           <ol>
             <li><span>Install or update the CLI. The <a href="#install">All projects (CLI)</a> command above does both.</span></li>
-            <li><span>Run <code>buildinpublic dashboard</code>. It opens in your browser on a free local port, with a private token in the address.</span></li>
-            <li><span>Press <code>Ctrl+C</code> in the terminal to stop it. It only runs while the command runs.</span></li>
+            <li><span>Open <b>Build in Public</b> from Applications, the Start menu or your app menu. Bip says hi.</span></li>
+            <li><span>Turn on <b>Start Bip when I log in</b> in Settings if you want reminders and nudges while the window is closed.</span></li>
           </ol>
-          <p class="note"><b>Under development.</b> The command isn't in the released CLI yet, so running it today fails with an error. The screens above are a clickable mockup of the design.</p>
         </div>
         <div>
-          <div class="term"><pre><span class="d"># planned</span>
-<span class="p">$ </span><span class="h">buildinpublic dashboard</span>
-<span class="d">  Dashboard on http://127.0.0.1:4817  (Ctrl+C to stop)</span>
+          <div class="term"><pre><span class="d"># or from any terminal</span>
+<span class="p">$ </span><span class="h">buildinpublic app</span>
+<span class="d">  Build in Public is running at http://127.0.0.1:4817/</span>
 
-<span class="d"># choose the port, or skip opening the browser</span>
-<span class="p">$ </span><span class="h">buildinpublic dashboard --port 4817 --no-open</span></pre></div>
-          <div class="term"><pre><span class="d"># try the clickable mockup today</span>
-<span class="p">$ </span><span class="h">git clone https://github.com/chetanya1998/build-in-public</span>
-<span class="p">$ </span><span class="h">cd build-in-public &amp;&amp; git switch dashboard-design</span>
-<span class="p">$ </span><span class="h">python3 -m http.server 4817 --bind 127.0.0.1 --directory design</span>
-<span class="d"># then open http://127.0.0.1:4817/dashboard-mockup.html</span></pre></div>
+<span class="d"># add (or refresh) the app icon</span>
+<span class="p">$ </span><span class="h">buildinpublic app install</span>
+
+<span class="d"># new version? the app shows an Update button; or</span>
+<span class="p">$ </span><span class="h">buildinpublic update</span></pre></div>
         </div>
       </div>
       <div class="fmts" data-reveal>
@@ -881,10 +1020,64 @@ When it's done, tell me what it installed, and remind me to open a new terminal 
         <div><span class="lim">X · LONG</span><b>Up to 25,000 characters</b><p>See exactly what readers get before “Show more”, plus paragraphs and reading time.</p></div>
         <div><span class="lim">LINKEDIN</span><b>Up to 3,000 characters</b><p>See where “…see more” cuts in, with hashtag and paragraph checks. Then type in the numbers once it's live.</p></div>
       </div>
-      <div class="dash-grid" data-reveal>
-        <figure><img src="assets/dash-post.webp" width="1500" height="968" alt="The post editor with a live preview and a measures panel" loading="lazy"><h3>Edit with live measures</h3><p>Write in a calm editor. The preview and the checks follow the format you picked, and every change is kept in History.</p></figure>
-        <figure><img src="assets/dash-trail.webp" width="1500" height="968" alt="A sub-project's dated trail of planned and posted posts" loading="lazy"><h3>A trail for each sub-project</h3><p>Group posts by feature or launch, plan dates, and keep a record of what went out and how it did.</p></figure>
-        <figure><img src="assets/dash-styler.webp" width="1500" height="968" alt="The screenshot styler with ten templates and a live preview" loading="lazy"><h3>Capture, fit, post</h3><p>Pick a template for any capture (ten of them), tweak it, then save it or start a post with it attached.</p></figure>
+      <div class="shots-3" data-reveal>
+        <figure><img src="assets/app-post.webp" width="1600" height="1033" alt="The post editor: an X thread preview with its image, measures and the session it came from" loading="lazy"><h3>Edit with live measures</h3><p>The preview and the checks follow the format. Every save keeps the version before it, and an edit your agent made meanwhile is never overwritten.</p></figure>
+        <figure><img src="assets/app-calendar.webp" width="1600" height="1033" alt="The calendar: scheduled and posted posts, with dots on the days you worked" loading="lazy"><h3>Plan the week</h3><p>Scheduled and posted posts, and the days you worked. Drag a post to another day; Bip reminds you when it's due.</p></figure>
+        <figure><img src="assets/app-trends.webp" width="1600" height="1033" alt="The Trends screen: paste a viral post, trending topics, and the patterns that worked" loading="lazy"><h3>Trends, with the why</h3><p>Viral posts you saved, the pattern each one used, and today's trending topics in your space.</p></figure>
+      </div>
+      <div class="dash-grid two" data-reveal>
+        <figure><img src="assets/dash-trail.webp" width="1500" height="968" alt="Design: a sub-project's dated trail of planned and posted posts" loading="lazy"><h3>A trail for each sub-project <span class="soon">Coming</span></h3><p>Group posts by feature or launch, plan dates, and keep a record of what went out and how it did.</p></figure>
+        <figure><img src="assets/dash-styler.webp" width="1500" height="968" alt="Design: the screenshot styler with ten templates and a live preview" loading="lazy"><h3>Capture, fit, post <span class="soon">Coming</span></h3><p>Pick a template for any capture (ten of them), tweak it, then save it or start a post with it attached.</p></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="trends">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <div class="eyebrow">Viral trends</div>
+        <h2>Learn why posts take off. <em>Then tell your story that way.</em></h2>
+        <p class="lede">Bip records the posts that went viral in your space and works out their pattern: the hook, the shape, the length, the ending. You get the outline, never their words.</p>
+      </div>
+      <div class="tr" data-reveal>
+        <div>
+          <h3>Three ways in, all yours to choose</h3>
+          <ol>
+            <li><span><b>Save posts you see.</b> On X, LinkedIn, Reddit, Threads or Bluesky, right-click a post and choose <i>Save this post as a trend</i>. Its text and public numbers are kept. One click per post; Bip never scrolls or scrapes for you.</span></li>
+            <li><span><b>Paste it in.</b> Copy any post into the dashboard's Trends tab, or <code>buildinpublic trend add</code>, with its likes and views if you like.</span></li>
+            <li><span><b>A daily look at public sources.</b> Hacker News, Reddit, GitHub, dev.to and Product Hunt, for what's taking off in your topics today.</span></li>
+          </ol>
+          <h3>Two ways out</h3>
+          <ol>
+            <li><span><b>Borrow the pattern.</b> Press <i>Use this pattern</i> and a new draft starts from its outline, ready for your story.</span></li>
+            <li><span><b>Ride the topic.</b> <i>Write about this</i> on a trending topic links it to your post, so the gist and your draft tie your work to the conversation.</span></li>
+          </ol>
+        </div>
+        <div class="tcard" aria-label="Example of a saved trend">
+          <div class="top">
+            <div class="meta"><span>X · saved trend · example</span><span>1.1M views · 4.8K likes</span></div>
+            <div class="post">I almost quit my SaaS at $0 MRR.
+
+6 months. 40 commits a week. Zero customers.
+
+Then I did one thing differently:
+I posted every bug I fixed.
+
+…
+
+What made you start posting?</div>
+          </div>
+          <div class="why"><span>Confession hook</span><span>thread</span><span>every line under 60 chars</span><span>first line 32 chars</span><span>ends with a question</span></div>
+          <div class="out"><span class="lbl">Outline for your story</span><pre>[The mistake you made, said plainly]
+
+[Post 2: the problem, with a detail only you'd know]
+
+[Post 3: what you tried that failed]
+
+[Post 4: what worked, with the number]
+
+[A question that invites their story?]</pre></div>
+        </div>
       </div>
     </div>
   </section>
@@ -961,6 +1154,35 @@ When it's done, tell me what it installed, and remind me to open a new terminal 
 
 <span class="p">$</span> buildinpublic search stripe webhook
 <span class="d">2026-10-28  saas-cost-estimator  [claude-code] Retry failed Stripe webhooks</span></pre>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="roadmap">
+    <div class="wrap">
+      <div class="head" data-reveal>
+        <div class="eyebrow">What's coming</div>
+        <h2>Built in public, <em>so here's what's next.</em></h2>
+        <p class="lede">The order can change with what you ask for. <a href="https://github.com/chetanya1998/build-in-public/issues">Open an issue</a> to vote or suggest.</p>
+      </div>
+      <div class="road" data-reveal>
+        <div class="next"><h3><i></i>Next</h3><ul>
+          <li><b>Kept chats become post ideas</b><span>Bip turns the chats and boards you kept into insight cards, then drafts in the format each platform rewards, with an ideas email at the time you pick.</span></li>
+          <li><b>The screenshot styler</b><span>Ten templates (window, browser, gradient, code card, phone, before/after…) for any capture, right in Media.</span></li>
+          <li><b>Sub-project trails</b><span>Plan a launch or a feature as a dated trail of posts, and see how each one did.</span></li>
+        </ul></div>
+        <div class="plan"><h3><i></i>Planned</h3><ul>
+          <li><b>Drafts from the dashboard</b><span>Press Generate and your own agent writes the draft, instead of copying a prompt.</span></li>
+          <li><b>Learns what works</b><span>The numbers you log rank tomorrow's suggestions, and your best posts teach it your voice.</span></li>
+          <li><b>ChatGPT and Claude desktop apps</b><span>Read only those windows, only after your yes, like the extension does in the browser.</span></li>
+          <li><b>Firefox, Safari and the Chrome Web Store</b><span>Install Bip's extension in one click, in more browsers.</span></li>
+        </ul></div>
+        <div class="expl"><h3><i></i>Exploring</h3><ul>
+          <li><b>Signed installers</b><span>A .dmg and an .exe for people without Python.</span></li>
+          <li><b>Bip on your desktop</b><span>A small pet that sits on your active window, reacts to your agent's work, and takes a note when you poke it.</span></li>
+          <li><b>More agents</b><span>Cursor, Windsurf, Gemini CLI and Aider.</span></li>
+        </ul></div>
       </div>
     </div>
   </section>
@@ -1525,4 +1747,25 @@ When it's done, tell me what it installed, and remind me to open a new terminal 
   if ("IntersectionObserver" in window) { new IntersectionObserver(function (es, ob) { if (es[0].isIntersecting) { start(); ob.disconnect(); } }, { rootMargin: "200px" }).observe(stage); } else start();
 })();
 </script>
+<script>
+(function () {
+  var box = document.querySelector('[data-journeys]');
+  if (!box) return;
+  var tabs = box.querySelectorAll('[data-jr]');
+  function show(k) {
+    tabs.forEach(function (t) { var on = t.dataset.jr === k; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    box.querySelector('#jr-dev').hidden = k !== 'dev';
+    box.querySelector('#jr-founder').hidden = k !== 'founder';
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { show(t.dataset.jr); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var k = t.dataset.jr === 'dev' ? 'founder' : 'dev'; show(k); box.querySelector('[data-jr="' + k + '"]').focus();
+    });
+  });
+  if (location.hash === '#founder') show('founder');
+})();
+</script>
+
 

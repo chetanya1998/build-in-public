@@ -79,6 +79,8 @@ async function show(note) {
     }
   }
   main.append(sec);
+  main.append(el("p", { class: "muted tiny" }, "Saw a post go viral? On X, LinkedIn, Reddit, Threads or Bluesky, right-click it and choose ",
+    el("b", {}, "Save this post as a trend"), "."));
 
   // ---- sites chosen in the dashboard that still need the browser's OK
   const pending = (r.pending || []).filter((p) => p.host !== host);
