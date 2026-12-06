@@ -97,7 +97,7 @@ class Index(Base):
         p = next(p for p in postindex.all_posts() if p["project"] == "shop")
         p2 = postindex.save(p["id"], body="New text", mtime=p["mtime"])
         self.assertEqual(p2["body"], "New text")
-        text = Path(p["path"]).read_text()
+        text = Path(p["path"]).read_text(encoding="utf-8")
         self.assertIn("status: approved", text)
         self.assertIn("attach: daily/2026-12-01/captures/abc-terminal.png", text)   # share.py still reads it
         with self.assertRaises(postindex.Conflict):
@@ -113,7 +113,7 @@ class Index(Base):
         postindex.set_status(pid, "posted")
         self.assertEqual(read_json(self.home / "posts.json", [])[0]["status"], "posted")
         self.assertTrue(state().get("last_posted"))
-        self.assertIn("posted_at:", self.cli_post.read_text())
+        self.assertIn("posted_at:", self.cli_post.read_text(encoding="utf-8"))
 
     def test_metrics_round_trip(self):
         pid = next(p["id"] for p in postindex.all_posts() if p["project"] == "shop")

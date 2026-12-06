@@ -121,7 +121,7 @@ class Extension(Base):
         self.assertFalse(host.handle({"type": "trend", "site": "x.com", "text": "hi"})["ok"])
 
     def test_menu_only_on_social_sites(self):
-        bg = (Path(viral.__file__).parent / "ideas" / "extension" / "background.js").read_text()
+        bg = (Path(viral.__file__).parent / "ideas" / "extension" / "background.js").read_text(encoding="utf-8")
         self.assertIn('documentUrlPatterns: TREND_PAGES', bg)
         self.assertNotIn(".value", bg.split("function grabPost")[1].split("function showSaved")[0])
 

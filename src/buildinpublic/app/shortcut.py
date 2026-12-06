@@ -180,8 +180,9 @@ def set_login(on: bool) -> str:
                            "ProgramArguments": [_python(), "-m", "buildinpublic", "app", "--background"],
                            "EnvironmentVariables": {"PYTHONPATH": _pkg_parent()}}, f)
     elif o == "windows":
-        p.write_text(f'@echo off\r\nset "PYTHONPATH={_pkg_parent()};%PYTHONPATH%"\r\n'
-                     f'start "" "{_python(gui=True)}" -m buildinpublic app --background\r\n', encoding="utf-8")
+        # bytes, so Windows text mode can't turn \r\n into \r\r\n
+        p.write_bytes((f'@echo off\r\nset "PYTHONPATH={_pkg_parent()};%PYTHONPATH%"\r\n'
+                       f'start "" "{_python(gui=True)}" -m buildinpublic app --background\r\n').encode("utf-8"))
     else:
         p.write_text(_desktop_entry("--background"), encoding="utf-8")
     return "on"

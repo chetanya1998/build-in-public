@@ -59,8 +59,9 @@ def _launcher() -> Path:
     py = sys.executable
     if os_name() == "windows":
         p = d / "bip-ideas-host.bat"
-        p.write_text(f'@echo off\r\nset "PYTHONPATH={pkg_parent};%PYTHONPATH%"\r\n'
-                     f'"{py}" -m buildinpublic ideas host %*\r\n', encoding="utf-8")
+        # bytes, so Windows text mode can't turn \r\n into \r\r\n
+        p.write_bytes((f'@echo off\r\nset "PYTHONPATH={pkg_parent};%PYTHONPATH%"\r\n'
+                       f'"{py}" -m buildinpublic ideas host %*\r\n').encode("utf-8"))
     else:
         p = d / "bip-ideas-host"
         p.write_text(f'#!/bin/sh\nPYTHONPATH="{pkg_parent}${{PYTHONPATH:+:$PYTHONPATH}}" '

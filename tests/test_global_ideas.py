@@ -100,7 +100,7 @@ class Storage(Base):
 
     def test_redacted_and_clean_url(self):
         store.save_chat("claude.ai", CHAT, "Pricing", f"https://claude.ai/chat/{CHAT}?token=secret#x", MSGS)
-        rec = json.loads(store.chat_path("claude.ai", CHAT).read_text())
+        rec = json.loads(store.chat_path("claude.ai", CHAT).read_text(encoding="utf-8"))
         text = json.dumps(rec)
         self.assertNotIn("sk-ant-", text)
         self.assertNotIn("a@b.co", text)
@@ -108,7 +108,7 @@ class Storage(Base):
         self.assertEqual(rec["app"], "Claude")
         # a URL on another host is never stored
         store.save_chat("claude.ai", CHAT, "Pricing", "https://evil.com/chat/" + CHAT, MSGS + MSGS)
-        self.assertEqual(json.loads(store.chat_path("claude.ai", CHAT).read_text())["url"], "https://claude.ai/")
+        self.assertEqual(json.loads(store.chat_path("claude.ai", CHAT).read_text(encoding="utf-8"))["url"], "https://claude.ai/")
 
     def test_unchanged_snapshot_not_rewritten(self):
         self.assertTrue(store.save_chat("claude.ai", CHAT, "t", "", MSGS)["saved"])
@@ -117,7 +117,7 @@ class Storage(Base):
     def test_only_user_and_assistant_messages(self):
         store.save_chat("claude.ai", CHAT, "t", "", [{"role": "system", "text": "x"}, "junk",
                                                      {"role": "user", "text": "  "}, MSGS[0]])
-        rec = json.loads(store.chat_path("claude.ai", CHAT).read_text())
+        rec = json.loads(store.chat_path("claude.ai", CHAT).read_text(encoding="utf-8"))
         self.assertEqual([m["role"] for m in rec["messages"]], ["user"])
 
     def test_prune_keeps_chats_not_yet_distilled(self):
@@ -125,9 +125,9 @@ class Storage(Base):
         later = dt.datetime.now().astimezone() + dt.timedelta(days=30)
         self.assertEqual(store.prune(later), 0)
         p = store.chat_path("claude.ai", CHAT)
-        rec = json.loads(p.read_text())
+        rec = json.loads(p.read_text(encoding="utf-8"))
         rec["distilled"] = True
-        p.write_text(json.dumps(rec))
+        p.write_text(json.dumps(rec), encoding="utf-8")
         self.assertEqual(store.prune(later), 1)
 
 
@@ -202,7 +202,7 @@ class Host(Base):
 class Extension(unittest.TestCase):
     def setUp(self):
         self.dir = install.extension_dir()
-        self.manifest = json.loads((self.dir / "manifest.json").read_text())
+        self.manifest = json.loads((self.dir / "manifest.json").read_text(encoding="utf-8"))
 
     def test_runs_only_on_chat_sites_unless_the_user_allows_more(self):
         m = self.manifest
@@ -220,8 +220,8 @@ class Extension(unittest.TestCase):
             self.assertNotIn(p, m["permissions"])
 
     def test_never_reads_keys_or_form_fields(self):
-        content = (self.dir / "content.js").read_text()
-        sites = (self.dir / "sites.js").read_text()
+        content = (self.dir / "content.js").read_text(encoding="utf-8")
+        sites = (self.dir / "sites.js").read_text(encoding="utf-8")
         for src in (content, sites):
             self.assertNotRegex(src, r"\.value\b", "reads a form field's value")
             self.assertNotRegex(src, r"\b(e|ev|event)\.(key|code|keyCode|which)\b", "reads which key was pressed")
@@ -248,7 +248,7 @@ class Install(Base):
         with redirect_stdout(io.StringIO()) as out:
             cli.main(["ideas", "connect"])
         self.assertIn("Chrome", out.getvalue())
-        m = json.loads((chrome / "NativeMessagingHosts" / f"{host.HOST_NAME}.json").read_text())
+        m = json.loads((chrome / "NativeMessagingHosts" / f"{host.HOST_NAME}.json").read_text(encoding="utf-8"))
         self.assertEqual(m["allowed_origins"], [f"chrome-extension://{host.EXTENSION_IDS[0]}/"])
         self.assertTrue(os.access(m["path"], os.X_OK))
         self.assertFalse((install._browser_dirs()["Brave"] / "NativeMessagingHosts").exists())

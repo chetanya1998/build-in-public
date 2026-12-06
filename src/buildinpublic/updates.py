@@ -175,7 +175,7 @@ def relaunch_app(after_pid: int) -> None:
     if exe and install_method() in ("uv", "pipx"):
         # the tool's own Python may have been replaced: use the new launcher's interpreter
         try:
-            first = Path(exe).read_text(errors="ignore").splitlines()[0]
+            first = Path(exe).read_text(encoding="utf-8", errors="ignore").splitlines()[0]
             if first.startswith("#!"):
                 py = first[2:].strip()
         except (OSError, IndexError):

@@ -78,7 +78,7 @@ class Sites(Base):
         r = store.save_chat("excalidraw.com", PAGE, "Pricing map", "https://excalidraw.com/#room=abc,SECRETKEY",
                             [{"role": "page", "text": "Free core\nPaid automation"}, {"role": "user", "text": "nope"}])
         self.assertTrue(r["saved"])
-        rec = json.loads(store.chat_path("excalidraw.com", PAGE).read_text())
+        rec = json.loads(store.chat_path("excalidraw.com", PAGE).read_text(encoding="utf-8"))
         self.assertEqual([m["role"] for m in rec["messages"]], ["page"])
         self.assertEqual(rec["url"], "https://excalidraw.com/")       # the room key never stored
         self.assertNotIn("SECRETKEY", json.dumps(rec))
@@ -262,7 +262,7 @@ class Shortcuts(Base):
         self.assertTrue(info["LSUIElement"])
         exe = app / "Contents" / "MacOS" / info["CFBundleExecutable"]
         self.assertTrue(os.access(exe, os.X_OK))
-        self.assertIn("-m buildinpublic app", exe.read_text())
+        self.assertIn("-m buildinpublic app", exe.read_text(encoding="utf-8"))
         self.assertTrue((app / "Contents" / "Resources" / "AppIcon.icns").exists())
         with redirect_stdout(io.StringIO()):
             cli.main(["app", "uninstall"])
@@ -271,7 +271,7 @@ class Shortcuts(Base):
     @unittest.skipUnless(os_name() == "linux", "Linux desktop entry")
     def test_linux_entry(self):
         shortcut.install()
-        text = shortcut.linux_desktop_path().read_text()
+        text = shortcut.linux_desktop_path().read_text(encoding="utf-8")
         self.assertIn("Name=Build in Public", text)
         self.assertIn("-m buildinpublic app", text)
 
@@ -280,7 +280,7 @@ class Shortcuts(Base):
         self.assertFalse(shortcut.login_enabled())
         shortcut.set_login(True)
         self.assertTrue(shortcut.login_enabled())
-        self.assertIn("--background", shortcut._login_path().read_text(errors="ignore")
+        self.assertIn("--background", shortcut._login_path().read_text(encoding="utf-8", errors="ignore")
                       if os_name() != "mac" else str(plistlib.loads(shortcut._login_path().read_bytes())))
         shortcut.set_login(False)
         self.assertFalse(shortcut.login_enabled())
