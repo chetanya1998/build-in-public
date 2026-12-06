@@ -78,12 +78,15 @@ def check_tools(cfg):
 
 
 def check_agent_auth():
-    """Is there a long-lived token, so the unattended nightly run can sign in? (agent_auth.py)"""
+    """How the unattended nightly run signs in (agent_auth.py): the agent's own sign-in, or your API key."""
     import agent_auth
+    if agent_auth.forget_claude_token():
+        ok("Nightly sign-in", "deleted a Claude sign-in token an earlier version saved: Build in Public no longer stores them")
     kind = agent_auth.active_kind()
     if not kind:
-        warn("Nightly sign-in", "uses your normal claude sign-in, which expires and then the brief fails. "
-             "Once a year instead: claude setup-token, then python3 <skill>/scripts/agent_auth.py set")
+        ok("Nightly sign-in", "claude's own sign-in, on your subscription. If it expires, the gist still arrives "
+           "(written without it) and asks you to open claude once. For runs that never need you: your own "
+           "Anthropic API key, python3 <skill>/scripts/agent_auth.py set")
         return
     meta = agent_auth.read_meta()
     until, left = agent_auth.expiry(meta)
@@ -91,9 +94,9 @@ def check_agent_auth():
     if until is None:
         ok("Nightly sign-in", label)
     elif left < 0:
-        fail("Nightly sign-in", f"{label} probably expired on {until:%d %b %Y}: claude setup-token, then agent_auth.py set")
+        fail("Nightly sign-in", f"{label} probably expired on {until:%d %b %Y}")
     elif left <= 30:
-        warn("Nightly sign-in", f"{label} expires in about {left} days ({until:%d %b %Y}): make a new one with claude setup-token")
+        warn("Nightly sign-in", f"{label} expires in about {left} days ({until:%d %b %Y})")
     else:
         ok("Nightly sign-in", f"{label}, until about {until:%d %b %Y}")
 

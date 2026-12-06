@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Build Your Product in Public: let the nightly gist's agent sign in with nobody at the keyboard.
+"""Build Your Product in Public: how the nightly gist's agent signs in.
 
-The nightly job runs your agent on a schedule. A normal `claude` sign-in expires and can't be
-renewed there, so the brief fails ("OAuth session expired"). Save a long-lived token once instead:
+The nightly job runs your own agent (`claude`), signed in through its own sign-in, on your own
+subscription. Build in Public never collects or stores Claude.ai sign-in tokens: Anthropic's terms
+keep subscription sign-in inside its own apps. A token saved by an earlier version is deleted on
+the next run. If the agent's sign-in has expired, the gist still arrives, written without it, and
+tells you to open `claude` once.
 
-  claude setup-token                              # Claude subscription: gives a token for about a year
-  python3 agent_auth.py set                       # paste it when asked (it isn't shown or logged)
+For nightly runs that never depend on a sign-in, you can save your own Anthropic API key (billed to
+you per use):
 
-  python3 agent_auth.py set --kind anthropic-key  # or an Anthropic API key (billed per use, no expiry)
-  python3 agent_auth.py status                    # what's saved, where, and when it expires
-  python3 agent_auth.py test                      # run `claude` once with it
+  python3 agent_auth.py set      # paste your API key when asked (it isn't shown or logged)
+  python3 agent_auth.py status   # what's saved and where
+  python3 agent_auth.py test     # run `claude` once, as the nightly job would
   python3 agent_auth.py remove
 
 Where it's kept: the macOS Keychain, the Linux Secret Service (secret-tool), or else a file only you
 can read (~/.config/buildinpublic/agent-<kind>, mode 600). Never in the repo, the schedule or logs.
-nightly.sh loads it just before it runs the agent. Each person saves their own: never share a token.
 """
 import argparse
 import datetime as dt
@@ -32,9 +34,12 @@ from pathlib import Path
 SERVICE = os.environ.get("BIP_KEYCHAIN_SERVICE", "build-in-public")  # the same one the buildinpublic CLI uses
 KINDS = {
     # kind: (environment variable, name, prefix it should start with, days it lasts)
-    "claude-token": ("CLAUDE_CODE_OAUTH_TOKEN", "Claude long-lived token", "sk-ant-oat", 365),
     "anthropic-key": ("ANTHROPIC_API_KEY", "Anthropic API key", "sk-ant-api", None),
 }
+LEGACY = "claude-token"   # saved by versions before 0.4: never stored again, deleted when found
+NO_CLAUDE_TOKENS = ("Build in Public doesn't store Claude sign-in tokens: Anthropic's terms keep subscription "
+                    "sign-in inside its own apps. Sign in to Claude Code itself (run `claude`), or save your own "
+                    "Anthropic API key for nightly runs that never need you: python3 agent_auth.py set")
 SAFE = re.compile(r"^[A-Za-z0-9_\-.]{20,400}$")
 
 
@@ -162,8 +167,20 @@ def expiry(meta=None):
     return until, (until - dt.date.today()).days
 
 
+def forget_claude_token():
+    """Delete a Claude token an earlier version saved. Returns True if one was there."""
+    meta = read_meta()
+    had = meta.get("kind") == LEGACY or (conf_dir() / f"agent-{LEGACY}").exists()
+    if had:
+        delete(LEGACY)
+        if meta.get("kind") == LEGACY:
+            meta_path().unlink(missing_ok=True)
+    return had
+
+
 def env_lines():
     """Shell lines for nightly.sh to eval. Empty when nothing is saved."""
+    forget_claude_token()
     kind = active_kind()
     if not kind:
         return ""
@@ -171,7 +188,8 @@ def env_lines():
 
 
 def agent_env(base=None):
-    """os.environ plus the saved secret, for running the agent from Python."""
+    """os.environ plus your saved API key, for running the agent from Python."""
+    forget_claude_token()
     env = dict(base if base is not None else os.environ)
     kind = active_kind()
     if kind:
@@ -182,24 +200,26 @@ def agent_env(base=None):
 def status_lines():
     kind = active_kind()
     if not kind:
-        return ["No token saved. The nightly agent uses your normal sign-in, which can expire.",
-                "To fix that for good: claude setup-token, then python3 agent_auth.py set"]
+        return ["No API key saved. The nightly agent uses its own sign-in, on your subscription.",
+                "If that sign-in expires, the gist still arrives (written without it) and asks you to open claude once.",
+                "For nightly runs that never need you: your own Anthropic API key, python3 agent_auth.py set"]
     meta = read_meta()
     lines = [f"{KINDS[kind][1]} saved in {meta.get('store', 'your secret store')}"
              + (f" on {meta['saved']}" if meta.get("saved") else "") + "."]
     until, left = expiry(meta)
     if until:
         lines.append(f"It should last until about {until:%d %b %Y} ({left} days)." if left >= 0
-                     else f"It probably expired on {until:%d %b %Y}: run claude setup-token, then agent_auth.py set again.")
+                     else f"It probably expired on {until:%d %b %Y}.")
     lines.append(f"The nightly job passes it to the agent as {KINDS[kind][0]}.")
     return lines
 
 
 def cmd_set(a):
+    if a.kind not in KINDS:
+        raise SystemExit(NO_CLAUDE_TOKENS)
     name, prefix = KINDS[a.kind][1], KINDS[a.kind][2]
     if sys.stdin.isatty():
-        if a.kind == "claude-token":
-            print("Run `claude setup-token` in another terminal first, then paste the token it prints.")
+        print("Your own key from https://platform.claude.com, billed to you per use.")
         value = getpass.getpass(f"Paste your {name} (it won't be shown): ")
     else:
         value = sys.stdin.read()
@@ -208,6 +228,8 @@ def cmd_set(a):
         raise SystemExit("Nothing pasted, nothing saved.")
     if not SAFE.match(value):
         raise SystemExit(f"That doesn't look like a {name} (unexpected characters). Nothing saved.")
+    if value.startswith("sk-ant-oat"):
+        raise SystemExit(NO_CLAUDE_TOKENS)
     if not value.startswith(prefix):
         other = next((k for k, v in KINDS.items() if value.startswith(v[2])), None)
         art = lambda n: ("an " if n[0] in "AEIOU" else "a ") + n
@@ -222,21 +244,23 @@ def cmd_set(a):
 
 
 def cmd_status(a):
+    if forget_claude_token():
+        print("Deleted the Claude sign-in token an earlier version saved. " + NO_CLAUDE_TOKENS.split(". ")[0] + ".")
     print("\n".join(status_lines()))
 
 
 def cmd_remove(a):
-    for k in KINDS:
+    for k in list(KINDS) + [LEGACY]:
         delete(k)
     meta_path().unlink(missing_ok=True)
-    print("Removed. The nightly agent goes back to your normal sign-in.")
+    print("Removed. The nightly agent goes back to its own sign-in.")
 
 
 def cmd_test(a):
     if not shutil.which("claude"):
         raise SystemExit("`claude` isn't on your PATH.")
     kind = active_kind()
-    print(f"Running claude with your {KINDS[kind][1]}…" if kind else "No token saved; testing your normal sign-in…")
+    print(f"Running claude with your {KINDS[kind][1]}…" if kind else "Testing claude's own sign-in…")
     try:
         r = subprocess.run(["claude", "-p", "Reply with just OK"], stdin=subprocess.DEVNULL, capture_output=True,
                            text=True, timeout=120, env=agent_env())
@@ -250,10 +274,10 @@ def cmd_test(a):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Sign in the nightly agent with a long-lived token.")
+    ap = argparse.ArgumentParser(description="How the nightly agent signs in: its own sign-in, or your API key.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("set", help="save a token (pasted, or piped on stdin)")
-    s.add_argument("--kind", choices=list(KINDS), default="claude-token")
+    s = sub.add_parser("set", help="save your Anthropic API key (pasted, or piped on stdin)")
+    s.add_argument("--kind", choices=list(KINDS) + [LEGACY], default="anthropic-key")
     s.set_defaults(fn=cmd_set)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     sub.add_parser("test").set_defaults(fn=cmd_test)

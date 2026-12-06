@@ -148,9 +148,9 @@ def gist(repo, day):
 FIXES = (  # what the agent printed -> what to do about it
     (r"usage credits|usage limit|rate limit|quota|credit balance", "Your agent ran out of usage. Check your plan, "
      "or set a different model or agent for the gist in .buildinpublic/config.json."),
-    (r"authenticat|log ?in|logged in|oauth|token|unauthori[sz]ed|401", "Your agent is signed out. So it stops "
-     "happening: run claude setup-token, then python3 {skill}/scripts/agent_auth.py set (once a year). "
-     "Or just sign in again: claude, then /login."),
+    (r"authenticat|log ?in|logged in|oauth|token|unauthori[sz]ed|401", "Your agent is signed out. Sign in again "
+     "in the agent itself: run claude (then /login if it asks). For nightly runs that never need a sign-in, "
+     "save your own Anthropic API key: python3 {skill}/scripts/agent_auth.py set."),
     (r"not found on PATH|command not found|No such file", "The agent's command wasn't found when the gist ran. "
      "Check it's installed, or set agent_command in .buildinpublic/config.json."),
 )

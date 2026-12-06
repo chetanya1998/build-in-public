@@ -1,9 +1,13 @@
-"""`buildinpublic agent-auth`: let scheduled drafts sign in to your agent with nobody at the keyboard.
+"""`buildinpublic agent-auth`: an optional Anthropic API key for drafts that never need you.
 
-A normal `claude` sign-in expires and can't be renewed by a scheduled job. Save a long-lived token once
-(`claude setup-token`, about a year) or an Anthropic API key, and every agent run the CLI makes gets it
-as an environment variable. It's kept in the OS secret store: macOS Keychain (the same entry the
-skill's agent_auth.py uses), Secret Service on Linux, or a DPAPI-protected file on Windows.
+Drafts are written by your own agent (Claude Code or Codex), signed in through its own sign-in, on
+your own subscription. Build in Public never collects or stores Claude.ai credentials or session
+tokens: Anthropic's terms reserve subscription sign-in for its own apps, so a token saved by an
+earlier version is deleted on the next run (see `forget_claude_token`).
+
+For scheduled runs that must never depend on a sign-in, you can save your own Anthropic API key
+(billed to you per use). It's kept in the OS secret store: macOS Keychain, Secret Service on Linux,
+or a DPAPI-protected file on Windows, and passed to `claude` as ANTHROPIC_API_KEY.
 """
 from __future__ import annotations
 
@@ -20,9 +24,13 @@ from . import notify
 from .core import app_home
 
 KINDS = {
-    "claude-token": ("CLAUDE_CODE_OAUTH_TOKEN", "Claude long-lived token", "sk-ant-oat", 365),
     "anthropic-key": ("ANTHROPIC_API_KEY", "Anthropic API key", "sk-ant-api", None),
 }
+# Saved by versions before 0.4. Never stored again; deleted wherever it's found.
+LEGACY = "claude-token"
+NO_CLAUDE_TOKENS = ("Build in Public doesn't store Claude sign-in tokens: Anthropic's terms keep subscription "
+                    "sign-in inside its own apps. Sign in to Claude Code itself (run `claude`), or save your own "
+                    "Anthropic API key for runs that never need you: buildinpublic agent-auth set")
 SAFE = re.compile(r"^[A-Za-z0-9_\-.]{20,400}$")
 
 
@@ -44,6 +52,32 @@ def load(kind: str) -> str | None:
         return None
 
 
+def _delete_secret(kind: str) -> None:
+    try:
+        import keyring  # type: ignore
+        keyring.delete_password(notify.SERVICE, f"agent-{kind}")
+    except Exception:
+        pass
+    if sys.platform == "darwin":
+        subprocess.run(["security", "delete-generic-password", "-s", notify.SERVICE, "-a", f"agent-{kind}"],
+                       capture_output=True)
+    elif shutil.which("secret-tool"):
+        subprocess.run(["secret-tool", "clear", "service", notify.SERVICE, "account", f"agent-{kind}"],
+                       capture_output=True)
+    (app_home() / f"secret-agent-{kind}").unlink(missing_ok=True)
+
+
+def forget_claude_token() -> bool:
+    """Delete a Claude token an earlier version saved. Returns True if one was there."""
+    meta = read_meta()
+    had = meta.get("kind") == LEGACY or (app_home() / f"secret-agent-{LEGACY}").exists()
+    if had:
+        _delete_secret(LEGACY)
+        if meta.get("kind") == LEGACY:
+            _meta_file().unlink(missing_ok=True)
+    return had
+
+
 def active_kind() -> str | None:
     meta = read_meta()
     order = [meta.get("kind")] + [k for k in KINDS if k != meta.get("kind")]
@@ -51,7 +85,8 @@ def active_kind() -> str | None:
 
 
 def agent_env(base: dict | None = None) -> dict:
-    """The environment for an agent run: yours, plus the saved token if there is one."""
+    """The environment for an agent run: yours, plus your saved API key if there is one."""
+    forget_claude_token()
     env = dict(base if base is not None else os.environ)
     kind = active_kind()
     if kind:
@@ -71,33 +106,36 @@ def expiry(meta: dict | None = None):
 def status() -> list[str]:
     kind = active_kind()
     if not kind:
-        return ["No token saved: agent runs use your normal sign-in, which can expire.",
-                "Once a year instead: claude setup-token, then buildinpublic agent-auth set"]
+        return ["No API key saved: drafts use your agent's own sign-in, on your subscription.",
+                "If that sign-in expires, the gist still arrives (written without AI) and asks you to open your agent once.",
+                "For runs that never need you: your own Anthropic API key (billed per use): buildinpublic agent-auth set"]
     meta = read_meta()
     out = [f"{KINDS[kind][1]} saved in {meta.get('store', 'your secret store')}"
            + (f" on {meta['saved']}" if meta.get("saved") else "")]
     until, left = expiry(meta)
     if until:
         out.append(f"lasts until about {until:%d %b %Y} ({left} days)" if left >= 0
-                   else f"probably expired on {until:%d %b %Y}: claude setup-token, then agent-auth set")
+                   else f"probably expired on {until:%d %b %Y}")
     return out
 
 
-def set_token(kind: str, value: str | None = None) -> str:
+def set_token(kind: str = "anthropic-key", value: str | None = None) -> str:
+    if kind == LEGACY or kind not in KINDS:
+        raise SystemExit(NO_CLAUDE_TOKENS)
     name, prefix = KINDS[kind][1], KINDS[kind][2]
     if value is None:
         if sys.stdin.isatty():
-            if kind == "claude-token":
-                print("Run `claude setup-token` in another terminal first, then paste the token it prints.")
+            print("Your own key from https://platform.claude.com, billed to you per use.")
             value = getpass.getpass(f"Paste your {name} (it won't be shown): ")
         else:
             value = sys.stdin.read()
     value = value.strip()
     if not value or not SAFE.match(value):
         raise SystemExit(f"That doesn't look like a {name}. Nothing saved.")
+    if value.startswith("sk-ant-oat"):
+        raise SystemExit(NO_CLAUDE_TOKENS)
     if not value.startswith(prefix):
-        raise SystemExit(f"This doesn't start with {prefix}…, so it isn't a {name}. Nothing saved."
-                         + (" Use --kind anthropic-key for an API key." if value.startswith("sk-ant-api") else ""))
+        raise SystemExit(f"This doesn't start with {prefix}…, so it isn't a {name}. Nothing saved.")
     where = notify.set_secret(f"agent-{kind}", value)
     _meta_file().write_text(json.dumps({"kind": kind, "store": where, "saved": str(dt.date.today())}, indent=2),
                             encoding="utf-8")
@@ -105,19 +143,8 @@ def set_token(kind: str, value: str | None = None) -> str:
 
 
 def remove() -> None:
-    for kind in KINDS:
-        try:
-            import keyring  # type: ignore
-            keyring.delete_password(notify.SERVICE, f"agent-{kind}")
-        except Exception:
-            pass
-        if sys.platform == "darwin":
-            subprocess.run(["security", "delete-generic-password", "-s", notify.SERVICE, "-a", f"agent-{kind}"],
-                           capture_output=True)
-        elif shutil.which("secret-tool"):
-            subprocess.run(["secret-tool", "clear", "service", notify.SERVICE, "account", f"agent-{kind}"],
-                           capture_output=True)
-        (app_home() / f"secret-agent-{kind}").unlink(missing_ok=True)
+    for kind in list(KINDS) + [LEGACY]:
+        _delete_secret(kind)
     _meta_file().unlink(missing_ok=True)
 
 

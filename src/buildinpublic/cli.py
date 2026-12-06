@@ -340,13 +340,15 @@ def cmd_uninstall(a):
 
 
 def cmd_agent_auth(a):
+    if agent_auth.forget_claude_token():
+        print("Deleted the Claude sign-in token an earlier version saved. " + agent_auth.NO_CLAUDE_TOKENS.split(". ")[0] + ".")
     if a.action == "set":
         where = agent_auth.set_token(a.kind)
         print(f"Saved in {where}. " + " · ".join(agent_auth.status()[1:]))
         print("Check it works: buildinpublic agent-auth test")
     elif a.action == "remove":
         agent_auth.remove()
-        print("Removed. Agent runs go back to your normal sign-in.")
+        print("Removed. Drafts go back to your agent's own sign-in.")
     elif a.action == "test":
         good, said = agent_auth.test()
         print(("✓ Works: scheduled drafts can sign in." if good else f"✗ claude said: {said}"))
@@ -389,10 +391,11 @@ def cmd_doctor(a):
     except ImportError:
         ps = False
     print(f"  {ok(ps)} psutil (best localhost detection; optional)")
+    if agent_auth.forget_claude_token():
+        print("  ✓ deleted a Claude sign-in token an earlier version saved (Build in Public no longer stores them)")
     kind = agent_auth.active_kind()
-    _, left = agent_auth.expiry()
-    print(f"  {ok(bool(kind) and (left is None or left > 0))} sign-in for scheduled drafts: "
-          + ("; ".join(agent_auth.status()) if kind else "your normal sign-in (can expire) → buildinpublic agent-auth set"))
+    print(f"  ✓ sign-in for scheduled drafts: "
+          + ("; ".join(agent_auth.status()) if kind else "your agent's own sign-in (test it in the app: Settings → Your AI)"))
     cfg = load_config()
     if "email" in cfg["channels"]:
         es = notify.email_settings()
@@ -469,9 +472,9 @@ def main(argv=None):
     s.add_argument("--test", action="store_true", help="send a test notification/email")
     s.set_defaults(fn=cmd_doctor)
 
-    s = sub.add_parser("agent-auth", help="save a long-lived token so scheduled drafts can sign in to claude")
+    s = sub.add_parser("agent-auth", help="optional: your own Anthropic API key, for drafts that never need a sign-in")
     s.add_argument("action", nargs="?", choices=["status", "set", "test", "remove"], default="status")
-    s.add_argument("--kind", choices=list(agent_auth.KINDS), default="claude-token")
+    s.add_argument("--kind", choices=list(agent_auth.KINDS) + [agent_auth.LEGACY], default="anthropic-key")
     s.set_defaults(fn=cmd_agent_auth)
 
     s = sub.add_parser("hook", help=argparse.SUPPRESS)

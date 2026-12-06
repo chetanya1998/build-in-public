@@ -90,8 +90,8 @@ This step runs your agent with no window and nobody at the keyboard, so anything
 
 | Line in `nightly.log` | Cause | Fix |
 |---|---|---|
-| `Failed to authenticate: OAuth session expired and could not be refreshed` | The terminal `claude` sign-in expired. **Signing in to the Claude desktop app doesn't renew it**: they're separate sign-ins. | For good: `claude setup-token`, then `python3 <skill>/scripts/agent_auth.py set` (the user pastes it in their terminal). Quick fix: `claude`, then `/login`, finish in the browser, then `/exit` |
-| `OAuth access token is invalid` (and the log says `Using the token saved with agent_auth.py`) | The saved token expired or was revoked | `claude setup-token`, then `agent_auth.py set` again. `agent_auth.py status` shows when it was saved |
+| `Failed to authenticate: OAuth session expired and could not be refreshed` | The terminal `claude` sign-in expired. **Signing in to the Claude desktop app doesn't renew it**: they're separate sign-ins. | `claude`, then `/login`, finish in the browser, then `/exit`. For nightly runs that never need a sign-in: your own Anthropic API key, `python3 <skill>/scripts/agent_auth.py set` (in your terminal) |
+| `invalid x-api-key` (and the log says `Using the API key saved with agent_auth.py`) | The saved API key was revoked or has no credit | Make a new key at platform.claude.com, then `agent_auth.py set` again, or `agent_auth.py remove` to go back to `claude`'s own sign-in |
 | `API Error: Unable to connect to API (ConnectionRefused)` | Offline at gist time | Rerun the day once you're online |
 | `Request timed out` | The agent call took too long | Rerun the day |
 | `requires usage credits` / `usage limit` | The agent's plan ran out at gist time | Check your usage, or set a different model or `"agent_command"` in `config.json` |

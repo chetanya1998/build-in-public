@@ -42,10 +42,10 @@ limited() {
   wait "$pid"; RC=$?
   kill "$watch" 2>/dev/null
 }
-# A long-lived token saved with agent_auth.py, so the agent can sign in with nobody at the keyboard.
-# It goes straight into the environment: never into the log.
+# Your own Anthropic API key, if you saved one with agent_auth.py, so the agent never needs a sign-in.
+# Otherwise the agent uses its own sign-in. It goes straight into the environment: never into the log.
 AUTH_ENV="$(python3 "$SKILL_DIR/scripts/agent_auth.py" env 2>/dev/null)"
-[ -n "$AUTH_ENV" ] && eval "$AUTH_ENV" && echo "Using the token saved with agent_auth.py" >> "$LOG"
+[ -n "$AUTH_ENV" ] && eval "$AUTH_ENV" && echo "Using the API key saved with agent_auth.py" >> "$LOG"
 if [ -n "$CUSTOM" ]; then
   limited sh -c "$CUSTOM \"$PROMPT\""
 elif [ "$AGENT" = "claude" ] && command -v claude >/dev/null; then

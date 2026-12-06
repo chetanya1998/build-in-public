@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .. import __version__, notify, postindex, updates, viral
+from .. import __version__, agent_auth, agents, notify, postindex, updates, viral
 from ..core import app_home, load_config, read_json, save_config, state, write_json
 from ..ideas import install as ideas_install
 from ..ideas import store
@@ -85,6 +85,8 @@ def today_payload(started: dt.datetime) -> dict:
     return {
         "greeting": greeting(now), "line": line, "mood": mood, "first_visit": first_visit, "needs": needs,
         "update": updates.status(),
+        "ai": {"writes": agents.resolved(), "choice": agents.draft_agent(),
+               "last": (st.get("agent_tests") or {}).get(agents.resolved() or "", {}).get("status")},
         "ask_record": bool(st.get("record_pending")),
         "stats": {"sessions_today": sessions_today, "kept_today": len(kept_today), "notes_today": len(notes_today),
                   "kept_all": len(kept), "drafts_waiting": len(drafts), "days_since_post": days_quiet},
@@ -237,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/trends":
             return self._json({"saved": viral.saved(one("platform")), "topics": viral.topics_today(),
                                "patterns": viral.top_patterns(one("platform"), 5), "platforms": viral.PLATFORMS})
+        if path == "/api/agents":
+            return self._json(agents.overview())
         if path == "/api/header":
             return self._json({"update": updates.status(), "ideas": {"enabled": bool(store.settings().get("enabled")),
                                                                      "paused": store.consent()["paused"]}})
@@ -325,6 +329,23 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": viral.remove(str(d.get("id", "")))})
         if path == "/api/trends/refresh":
             return self._json(viral.refresh_topics())
+        if path == "/api/agents/test":
+            return self._json(agents.test(str(d.get("agent", ""))))
+        if path == "/api/agents/signin":
+            return self._json(agents.open_signin(str(d.get("agent", ""))))
+        if path == "/api/agents/use":
+            return self._json({"ok": True, "draft_agent": agents.choose(str(d.get("choice", ""))),
+                               "writes_drafts": agents.resolved()})
+        if path == "/api/agents/key":
+            # Your own Anthropic API key (billed to you), kept in the OS secret store. Never a Claude sign-in token.
+            if d.get("remove"):
+                agent_auth.remove()
+                return self._json({"ok": True, "saved": False})
+            try:
+                where = agent_auth.set_token("anthropic-key", str(d.get("key", "")))
+            except SystemExit as e:
+                raise ValueError(str(e))
+            return self._json({"ok": True, "saved": True, "store": where})
         if path == "/api/update/check":
             return self._json(updates.check(notify_fn=None))
         if path == "/api/update/apply":

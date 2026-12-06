@@ -171,6 +171,9 @@
         <div><b>${s.days_since_post}</b><span class="muted small">days since you posted</span></div>
       </div>
       ${needs.length ? `<h2>What needs you</h2><div class="list">${needs.join("")}</div>` : ""}
+      ${!d.ai.writes || ["signed_out", "error", "missing"].includes(d.ai.last) ? `<div class="card"><b>${!d.ai.writes ? "Connect your AI to get drafts written for you." : "Your AI needs you for a second."}</b>
+        <p class="muted" style="margin:4px 0 10px">${!d.ai.writes ? "Drafts are written by your own Claude Code or Codex, on your own plan. Without one, they're written from your sessions and commits." : "The last test didn't work, so tonight's drafts may be written without AI."}</p>
+        <button class="btn" id="toai">Open Your AI</button></div>` : ""}
       ${!d.ideas.enabled ? `<div class="card"><b>Let Bip keep your brainstorming too.</b>
         <p class="muted" style="margin:4px 0 10px">Chats on Claude and ChatGPT, whiteboards like Excalidraw, and any site you allow. Bip asks before keeping anything.</p>
         <button class="btn" id="turnon">Set it up</button></div>` : ""}
@@ -196,6 +199,7 @@
     }));
     main.querySelectorAll("[data-post]").forEach((el) => el.addEventListener("click", () => B.go("post", el.dataset.post)));
     const on = document.getElementById("turnon"); if (on) on.addEventListener("click", () => B.go("sites"));
+    const ta = document.getElementById("toai"); if (ta) ta.addEventListener("click", () => B.go("settings"));
     bindItems();
   };
 
@@ -301,9 +305,34 @@
 
   // ---------------------------------------------------------------- Settings
   B.views.settings = async function settings() {
-    const [s, u, pj] = await Promise.all([api("/api/settings"), api("/api/update"), api("/api/projects")]);
+    const [s, u, pj, ai] = await Promise.all([api("/api/settings"), api("/api/update"), api("/api/projects"), api("/api/agents")]);
     drawUpdate(u);
-    main.innerHTML = `<h1>Settings</h1>
+    const chip = (t) => !t ? `<span class="st">not tested</span>`
+      : `<span class="st ${t.status === "ok" ? "posted" : t.status === "usage" ? "suggested" : "skipped"}" style="${t.status === "ok" ? "" : "color:var(--warn)"}">${
+        { ok: "works", signed_out: "signed out", usage: "out of usage", missing: "not installed", error: "didn't work" }[t.status] || t.status}</span>`;
+    const yourAI = `<h2 style="margin-top:8px">Your AI</h2>
+      <p class="muted small">Drafts are written by your own agent, signed in as you, on your own plan. Build in Public never sees your password or sign-in: each tool signs in through its own window.</p>
+      ${ai.forgot_claude_token ? `<div class="card small">An earlier version had saved a Claude sign-in token. It's deleted now: Anthropic keeps subscription sign-in inside its own apps, so Claude Code signs in by itself.</div>` : ""}
+      <div class="list">${ai.agents.map((a) => `<div class="set" data-agent="${esc(a.key)}"><div class="l">
+          <b>${esc(a.name)}</b> <span class="muted small">by ${esc(a.maker)}</span>
+          ${a.installed ? (a.drafts ? ` ${chip(a.last_test)}` : ` <span class="st">journal only</span>`) : ` <span class="st">not installed</span>`}
+          <div class="muted small">${a.drafts ? `Uses ${esc(a.plans)}.` : esc(a.note)}${a.version ? ` · ${esc(a.version)}` : ""}</div>
+          ${a.problem ? `<div class="small err">${esc(a.problem)}</div>` : a.last_test && a.last_test.status !== "ok" ? `<div class="small err">${esc(a.last_test.message)}</div>` : ""}
+          <div class="small muted" data-msg></div></div>
+        ${a.installed && a.drafts ? `<button class="btn ghost" data-signin="${esc(a.key)}">Sign in</button><button class="btn" data-test="${esc(a.key)}">Test</button>`
+          : !a.installed ? `<a class="btn ghost" href="${esc(a.install)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">How to install ↗</a>` : ""}</div>`).join("")}
+        <div class="set"><div class="l"><b>Write drafts with</b><div class="muted small">${ai.writes_drafts
+            ? `Right now: <b>${esc((ai.agents.find((x) => x.key === ai.writes_drafts) || {}).name)}</b>.` : "No agent: drafts are written without AI, from your sessions and commits."}</div></div>
+          <select id="useai" aria-label="Agent that writes drafts">${[["auto", "Automatic"], ["claude", "Claude Code"], ["codex", "Codex"], ["none", "No AI"]].map(([k, l]) =>
+            `<option value="${k}" ${ai.draft_agent === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+        <div class="set"><div class="l"><b>Your own Anthropic API key</b> <span class="muted small">optional</span>
+          <div class="muted small">${ai.api_key.saved ? `Saved in ${esc(ai.api_key.store)}. Claude Code uses it instead of your sign-in, billed to you per use.`
+            : "For scheduled drafts that never depend on a sign-in. Billed to you per use, from platform.claude.com. Kept in your system's secret store."}</div>
+          <form id="keyform" class="row" style="margin-top:8px" ${ai.api_key.saved ? "hidden" : ""}><input type="password" id="apikey" placeholder="sk-ant-api…" autocomplete="off" aria-label="Anthropic API key" style="flex:1;min-width:180px">
+            <button class="btn ghost">Save key</button></form><div class="small err" id="keyerr"></div></div>
+          ${ai.api_key.saved ? `<button class="btn ghost" id="rmkey">Remove key</button>` : ""}</div>
+      </div>`;
+    main.innerHTML = `<h1>Settings</h1>${yourAI}
       <h2>Updates</h2>
       <div class="list"><div class="set"><div class="l"><b>Build in Public ${esc(u.current)}</b>
         <div class="muted small">${u.available ? `<b>${esc(u.latest)}</b> is ready.` : u.latest ? "You're up to date." : "Not checked yet."}
@@ -331,6 +360,34 @@
       <h2>Leave Bip</h2>
       <p class="muted small">Quitting stops reminders and the background check. Your data stays; open the app again any time.</p>
       <button class="btn ghost" id="quit">Quit Bip</button>`;
+    main.querySelectorAll("[data-test]").forEach((b) => b.addEventListener("click", async () => {
+      const row = b.closest("[data-agent]"); b.disabled = true; b.textContent = "Testing…";
+      row.querySelector("[data-msg]").textContent = "Sending one tiny prompt. This can take up to a minute.";
+      try { const r = await api("/api/agents/test", { agent: b.dataset.test });
+        toast(r.status === "ok" ? "It works. Drafts can be written with it." : r.message, r.status === "ok" ? "excited" : "thinking"); }
+      catch (e) { toast(e.message, "thinking"); }
+      B.views.settings();
+    }));
+    main.querySelectorAll("[data-signin]").forEach((b) => b.addEventListener("click", async () => {
+      const row = b.closest("[data-agent]");
+      try { const r = await api("/api/agents/signin", { agent: b.dataset.signin });
+        row.querySelector("[data-msg]").innerHTML = r.opened ? `${esc(r.message)} Then press <b>Test</b>.`
+          : r.command ? `Open a terminal and run <code>${esc(r.command)}</code>, follow its sign-in, then press <b>Test</b>.` : esc(r.message); }
+      catch (e) { toast(e.message, "thinking"); }
+    }));
+    document.getElementById("useai").addEventListener("change", async (e) => {
+      const r = await api("/api/agents/use", { choice: e.target.value });
+      toast(r.writes_drafts ? "Saved." : "Saved. Drafts will be written without AI.", "notebook"); B.views.settings();
+    });
+    const kf = document.getElementById("keyform");
+    if (kf) kf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("apikey");
+      try { await api("/api/agents/key", { key: inp.value }); inp.value = ""; toast("Key saved in your system's secret store."); B.views.settings(); }
+      catch (err) { inp.value = ""; document.getElementById("keyerr").textContent = err.message; }
+    });
+    const rk = document.getElementById("rmkey");
+    if (rk) rk.addEventListener("click", async () => { await api("/api/agents/key", { remove: true }); toast("Removed. Drafts use your agent's own sign-in.", "notebook"); B.views.settings(); });
     document.getElementById("chk").addEventListener("click", async (e) => {
       e.target.disabled = true; e.target.textContent = "Checking…";
       try { const r = await api("/api/update/check", {}); drawUpdate(r);

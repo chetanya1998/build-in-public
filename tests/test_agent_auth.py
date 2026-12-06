@@ -1,6 +1,6 @@
-"""A long-lived token for the nightly agent: saved once, passed to `claude`, never logged.
-Skill tests use the file store in a temp folder; CLI tests mock the secret store. Nothing here
-touches the real Keychain."""
+"""How the nightly agent signs in: its own sign-in, or your own Anthropic API key, saved once, passed
+to `claude`, never logged. Claude sign-in tokens are never stored, and one an earlier version saved is
+deleted. Skill tests use the file store in a temp folder. Nothing here touches the real Keychain."""
 import datetime as dt
 import json
 import os
@@ -47,50 +47,52 @@ class SkillAuth(unittest.TestCase):
                               capture_output=True, text=True, env={**os.environ, **self.env})
 
     def test_set_status_env_remove(self):
-        r = self.cli("set", stdin=TOKEN + "\n")
+        r = self.cli("set", stdin=KEY + "\n")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertNotIn(TOKEN, r.stdout + r.stderr)  # never echoed
-        f = self.tmp / "conf" / "agent-claude-token"
+        self.assertNotIn(KEY, r.stdout + r.stderr)  # never echoed
+        f = self.tmp / "conf" / "agent-anthropic-key"
         self.assertEqual(stat.S_IMODE(f.stat().st_mode), 0o600)
-        self.assertIn("Claude long-lived token saved", self.cli("status").stdout)
-        self.assertEqual(self.cli("env").stdout.strip(), f"export CLAUDE_CODE_OAUTH_TOKEN={TOKEN}")
+        self.assertIn("Anthropic API key saved", self.cli("status").stdout)
+        self.assertEqual(self.cli("env").stdout.strip(), f"export ANTHROPIC_API_KEY={KEY}")
         self.cli("remove")
         self.assertFalse(f.exists())
         self.assertEqual(self.cli("env").stdout.strip(), "")
 
-    def test_rejects_the_wrong_thing(self):
-        r = self.cli("set", stdin=KEY)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("use --kind anthropic-key", r.stderr)
+    def test_refuses_claude_tokens_and_junk(self):
+        for args in ((), ("--kind", "claude-token")):
+            r = self.cli("set", *args, stdin=TOKEN)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("doesn't store Claude sign-in tokens", r.stderr)
+        self.assertFalse((self.tmp / "conf" / "agent-claude-token").exists())
         self.assertEqual(self.cli("set", stdin="$(rm -rf ~); echo hi").returncode, 1)
-        self.assertEqual(self.cli("set", "--kind", "anthropic-key", stdin=KEY).returncode, 0)
-        self.assertIn("ANTHROPIC_API_KEY", self.cli("env").stdout)
 
-    def test_expiry_and_doctor(self):
-        self.cli("set", stdin=TOKEN)
+    def test_deletes_a_token_an_earlier_version_saved(self):
+        conf = self.tmp / "conf"
+        conf.mkdir(parents=True)
+        (conf / "agent-claude-token").write_text(TOKEN)
+        (conf / "agent-auth.json").write_text('{"kind": "claude-token", "store": "a file", "saved": "2026-01-01"}')
+        self.assertEqual(self.cli("env").stdout.strip(), "")
+        self.assertFalse((conf / "agent-claude-token").exists())
+        self.assertFalse((conf / "agent-auth.json").exists())
+
+    def test_doctor(self):
         import doctor
-        meta = agent_auth.meta_path()
-        for saved, mark, words in ((dt.date.today(), "✓", "until about"),
-                                   (dt.date.today() - dt.timedelta(days=350), "!", "expires in about"),
-                                   (dt.date.today() - dt.timedelta(days=400), "✗", "probably expired")):
-            m = json.loads(meta.read_text())
-            m["saved"] = str(saved)
-            meta.write_text(json.dumps(m))
-            doctor.RESULTS.clear()
-            doctor.check_agent_auth()
-            self.assertEqual(doctor.RESULTS[0][0], mark, doctor.RESULTS)
-            self.assertIn(words, doctor.RESULTS[0][2])
-        self.cli("remove")
         doctor.RESULTS.clear()
         doctor.check_agent_auth()
-        self.assertEqual(doctor.RESULTS[0][0], "!")
-        self.assertIn("claude setup-token", doctor.RESULTS[0][2])
+        self.assertEqual(doctor.RESULTS[-1][0], "✓")
+        self.assertIn("own sign-in", doctor.RESULTS[-1][2])
+        self.assertNotIn("setup-token", doctor.RESULTS[-1][2])
+        self.cli("set", stdin=KEY)
+        doctor.RESULTS.clear()
+        doctor.check_agent_auth()
+        self.assertEqual(doctor.RESULTS[-1][0], "✓")
+        self.assertIn("Anthropic API key", doctor.RESULTS[-1][2])
 
 
-class NightlyUsesToken(unittest.TestCase):
-    """The real nightly.sh, with a fake `claude` that only writes a brief when it gets the token."""
+class NightlyUsesKey(unittest.TestCase):
+    """The real nightly.sh, with a fake `claude` that only writes a brief when it gets the API key."""
 
-    def test_token_reaches_the_agent_but_not_the_log(self):
+    def test_key_reaches_the_agent_but_not_the_log(self):
         tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, tmp, True)
         repo = tmp / "app"
@@ -103,9 +105,9 @@ class NightlyUsesToken(unittest.TestCase):
         (skill / "scripts" / "trends.py").write_text("print('trends skipped in tests')\n")
         bin_ = tmp / "bin"
         bin_.mkdir()
-        fake = ('if [ "$CLAUDE_CODE_OAUTH_TOKEN" = "%s" ]; then d=$(ls -d .buildinpublic/daily/*/ | tail -1); '
+        fake = ('if [ "$ANTHROPIC_API_KEY" = "%s" ]; then d=$(ls -d .buildinpublic/daily/*/ | tail -1); '
                 'printf "# Daily Gist\\n\\n## Today in one line\\nSigned in.\\n" > "$d/brief.md"; '
-                'else echo "Failed to authenticate: OAuth session expired" >&2; exit 1; fi' % TOKEN)
+                'else echo "Failed to authenticate: OAuth session expired" >&2; exit 1; fi' % KEY)
         for name, body in (("claude", fake), ("osascript", "exit 0"), ("notify-send", "exit 0")):
             f = bin_ / name
             f.write_text("#!/bin/sh\n" + body + "\n")
@@ -120,9 +122,9 @@ class NightlyUsesToken(unittest.TestCase):
             return repo / ".buildinpublic" / "daily" / day
 
         out = nightly()
-        self.assertTrue((out / "brief.md").read_text().startswith("<!-- written without an agent"))  # no token: signed out
+        self.assertTrue((out / "brief.md").read_text().startswith("<!-- written without an agent"))  # signed out: still a gist
         self.assertTrue((out / "agent-error.txt").exists())
-        subprocess.run([sys.executable, str(skill / "scripts" / "agent_auth.py"), "set"], input=TOKEN,
+        subprocess.run([sys.executable, str(skill / "scripts" / "agent_auth.py"), "set"], input=KEY,
                        env=env, capture_output=True, text=True, check=True)
         out = nightly()
         brief = (out / "brief.md").read_text()                # with it: the agent writes the brief,
@@ -130,8 +132,8 @@ class NightlyUsesToken(unittest.TestCase):
         self.assertNotIn("written without an agent", brief)
         self.assertFalse((out / "agent-error.txt").exists())
         log = (out / "nightly.log").read_text()
-        self.assertIn("Using the token saved with agent_auth.py", log)
-        self.assertNotIn(TOKEN, log)
+        self.assertIn("Using the API key saved with agent_auth.py", log)
+        self.assertNotIn(KEY, log)
 
 
 if __name__ == "__main__":
