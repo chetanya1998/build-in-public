@@ -109,6 +109,8 @@ DEFAULT_CONFIG = {
     "trend_sources": ["hn", "devto", "reddit", "github"],
     "draft_agent": "auto",             # auto | claude | codex | none
     "platforms": ["x", "linkedin"],
+    # Think in Public (Beta): chats kept from claude.ai / chatgpt.com via the Bip extension
+    "ideas": {"enabled": False, "sites": ["claude.ai", "chatgpt.com"], "keep_raw_days": 7},
 }
 
 

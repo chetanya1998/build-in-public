@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "Bip: Think in Public (Beta)",
+  "short_name": "Bip",
+  "version": "0.2.0",
+  "description": "Bip keeps the brainstorming you choose from AI chats, whiteboards and the sites you allow, on your computer, so Build Your Product in Public can turn it into posts. It never reads passwords or what you type.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyaatXRjN7ppDX7MLV8yrwcYmFDDD3kmpbcHOl0ClDTJ+ao8D9eekFbyr+idm2UngrDYahHKDsyxidjio8jWfepf0SUVEJ9dy/MojCD8v2UzQtO669KlsvObDXn4UtfmAdSF1M3KJIEsEhjgLNzY4LYQMd2X4P+hbqiMB+ZmqcYDoGT9EL+mk5Ip3CD+HuL41xMKRVPwyUfJT9m16FOX9p5ANrxgbbE2dmXsZsOXFuNL6GxMBFCY8f+Kn0dlxlrXD5cNF+N8kWdx9pwqRYH/RMjVYyztm8ZwcySCeqY7XAqaOgJPJQuWkY+NBmGwfDyObzlmIgXdSTASat+bAm3uWzwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "scripting",
+    "activeTab"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "bipimg.js",
+        "sites.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "snap-board": {
+      "suggested_key": {
+        "default": "Alt+Shift+B"
+      },
+      "description": "Snap this board for your build-in-public posts"
+    }
+  },
+  "action": {
+    "default_title": "Bip: Think in Public",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "img/icon-16.png",
+      "32": "img/icon-32.png",
+      "48": "img/icon-48.png",
+      "128": "img/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "img/icon-16.png",
+    "32": "img/icon-32.png",
+    "48": "img/icon-48.png",
+    "128": "img/icon-128.png"
+  }
+}

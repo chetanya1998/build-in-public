@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import getpass
+import os
 import re
 
 from . import integrations, journal, notify, scheduler
@@ -91,8 +92,10 @@ def run(yes: bool = False) -> None:
     print("Scheduling…")
     for line in scheduler.install(cfg):
         print("  " + line)
-    print("First sweep (last 14 days)…")
-    rep = journal.sweep(days=14, quiet=True)
+    rep = {"captured": []}
+    if not os.environ.get("BIP_SKIP_SWEEP"):         # set when an update re-runs setup
+        print("First sweep (last 14 days)…")
+        rep = journal.sweep(days=14, quiet=True)
     projects = journal.load_projects()
     print(f"  {len(rep['captured'])} sessions in {len(projects)} projects")
     if not yes and cfg["new_project_default"] == "ask" and projects:
@@ -103,5 +106,14 @@ def run(yes: bool = False) -> None:
         st = state()
         st["pending_projects"] = []
         save_state(st)
+    print("Adding the Build in Public app…")
+    try:
+        from .app import shortcut
+        for line in shortcut.install():
+            print("  " + line)
+        where = {"mac": "Applications", "windows": "the Start menu or your desktop"}.get(os_name(), "your app menu")
+        print(f"  Open Build in Public from {where}: it shows your dashboard, and Bip says hi.")
+    except Exception as e:  # never fail setup over a shortcut
+        print(f"  (skipped: {e}. Run `buildinpublic app install` later.)")
     notify.desktop("Setup complete. Your first summary arrives at " + cfg["summary_time"])
-    print(f"\nDone. Try: buildinpublic today · buildinpublic projects · buildinpublic doctor\n")
+    print(f"\nDone. Open the Build in Public app, or try: buildinpublic today · buildinpublic doctor\n")

@@ -189,6 +189,57 @@ With the CLI installed, two days without a post (you choose the number) gets you
 
 If nothing's worth posting, it asks what you're working on and turns your answer into a "what I'm building" post. If you're not coding at the moment, it offers a low-effort idea. Say *"not now"* and it snoozes. Mark posts with `buildinpublic posted latest` (or tell your agent "I posted it") and the timer resets.
 
+## 🪟 The Build in Public app
+
+Setup adds a **Build in Public** app: in Applications on macOS, the Start menu and desktop on Windows, and your app menu on Linux. Double-click it and your dashboard opens in its own window, and Bip says hi. Everything it shows comes from `~/.buildinpublic` and your projects' `.buildinpublic/` folders, so your progress is always there.
+
+| Screen | What you do there |
+|---|---|
+| **Today** | Bip's greeting, a box to jot down what you're thinking, and what needs you: posts due now (Copy, Mark posted), drafts to review, approved posts to schedule. |
+| **Posts** | Every post from every project, on a board by status (drag a card to change it) or as a list with impressions and engagement. |
+| **Post** | Edit the text with a live preview for X Short (as a thread), X Long or LinkedIn, the platform's measures (length, hook, hashtags, "see more" cut), its session and images, and every earlier version, with a word diff and Restore. Copy it, post it yourself, mark it posted, then add its numbers. If your agent edits the file while you're in it, nothing is overwritten. |
+| **Calendar** | The month: scheduled and posted posts, and the days you worked. Drag a scheduled post to another day. |
+| **Timeline** | Your sessions, newest first. Open one for its summary, files and screenshots, and make a post from it. |
+| **Media** | Every screenshot: from your agents, `buildinpublic shot`, approved captures and board snapshots. Zoom in, and attach one to a post. |
+| **Ideas** | The chats, boards and notes Bip kept, and the sites it may use. |
+
+While the app is open (or always, if you turn on **Start Bip when I log in**), Bip runs a few things in the background:
+- a reminder when a scheduled post is due;
+- the weekly update check;
+- if you're at your computer and nothing has been kept for an hour (you choose how long), one question asking whether you want to note something down. Never during quiet hours or while you're away.
+
+The dashboard never posts for you and never connects to your social accounts.
+
+```sh
+buildinpublic app            # open it (same as double-clicking)
+buildinpublic app install    # add or refresh the app icon
+```
+
+### Updates
+
+Once a week Bip checks GitHub for a new version. When there is one, an **Update ready** button appears in the app's top bar, with what's new. Press **Update now**: Bip installs it the same way you installed it (pip, uv or pipx), refreshes the skill and hooks, and reopens. Your posts, journal, chats and settings aren't touched. You can also check from **Settings**, or run:
+
+```sh
+buildinpublic update           # check, show what's new, and ask before installing
+buildinpublic update --check   # only check
+```
+
+*Publishing an update (maintainers):* bump `version` in `pyproject.toml` and `__version__` in `src/buildinpublic/__init__.py`, push to `main`, and optionally make a GitHub release (`v0.5.0`) with notes. The release notes show up as "What's new" in the app.
+
+## 💡 Think in Public (Beta)
+
+A lot of building happens before any code: brainstorming a startup idea with Claude or ChatGPT, mapping it out on a whiteboard, researching a market. With Think in Public, Bip keeps the chats and boards you choose so they can become posts too.
+
+Turn it on in the app's **Sites** tab, or with `buildinpublic ideas connect`, then load the Bip extension in Chrome, Edge or Brave.
+
+- **Claude and ChatGPT out of the box. Other sites only if you add them:** Gemini, Perplexity, Excalidraw, tldraw, Miro, FigJam, Whimsical, draw.io, Lucid, Notion, or any address you type. The browser asks for your OK for each one.
+- **It asks once per chat or board.** It waits until a reply has arrived and you've stopped typing. Temporary and incognito chats are never kept.
+- **Boards:** Bip keeps the board's text (for Excalidraw, the words on the board). Press **Snap this board** in the Bip button, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>, to keep a picture.
+- **Never your passwords or keys.** Bip doesn't read form fields, what you type, or which keys you press. It steps away on sign-in, password and payment pages. Sign-in, email, banking and password-manager sites can't be added at all. Secrets that appear in a chat are redacted before anything is saved.
+- **Local only.** The extension talks to the app through the browser's native messaging (no network port), and everything is stored in `~/.buildinpublic/ideas/`.
+
+`buildinpublic ideas status | list | show <id> | forget <id> | pause | resume | off`. Next on the way: turning kept chats and boards into posts formatted for each platform, and a scheduled ideas email.
+
 ## 🚀 Getting started
 
 ### 1. Check the requirements
@@ -476,6 +527,7 @@ The full list, with every message and its fix, is in **[TROUBLESHOOTING.md](skil
 | 🐙 **You choose what's shared** | Only posts you approved go into commits, and only if you turned sharing on. |
 | 📁 **This repo only** | The skill skips sessions from other projects. The optional CLI journals all of them, but new projects stay journal-only until you turn content on, and excluded folders are never read. |
 | 🤖 **Your agent, your model** | When your agent writes the brief, the redacted digest goes to that agent's model, like any other prompt. |
+| 💡 **Only where you said yes** | Think in Public (Beta) runs on claude.ai, chatgpt.com and the sites you added, and keeps only the chats and boards you agreed to. It never reads form fields, passwords or keystrokes, and never sees other sites, apps or your desktop. |
 | 🚫 **Never posts** | It drafts. You post. |
 
 ## 🚧 Roadmap

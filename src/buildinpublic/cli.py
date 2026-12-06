@@ -185,6 +185,34 @@ def cmd_research(a):
 def cmd_summary(a):
     f = brief.build(_day(a.date), send=a.send, research_on=not a.no_research)
     print(f.read_text(encoding="utf-8"))
+    if a.send:  # the scheduled daily job also does the weekly update check
+        try:
+            from . import updates
+            updates.maybe_check(notify_fn=lambda m: notify.desktop(m))
+        except Exception:
+            pass
+
+
+def cmd_update(a):
+    from . import updates
+    u = updates.check() if (a.check or not a.yes) else updates.status()
+    if u.get("error"):
+        print(f"Couldn't reach GitHub: {u['error']}")
+    print(f"You have {u['current']}." + (f" The latest is {u['latest']}." if u.get("latest") else ""))
+    if not u.get("available"):
+        print("You're up to date.")
+        return
+    if u.get("notes"):
+        print("\nWhat's new:\n" + u["notes"][:1500])
+    if a.check:
+        print("\nUpdate with: buildinpublic update --yes   (or the Update button in the app)")
+        return
+    if not a.yes and input("\nUpdate now? Your data stays as it is. [y/N] ").strip().lower() not in ("y", "yes"):
+        return
+    r = updates.apply()
+    print(r["message"])
+    if r.get("ok"):
+        print("Restart the app (or open it again) to use the new version.")
 
 
 def cmd_nudge(a):
@@ -348,6 +376,27 @@ def cmd_doctor(a):
 
 # ---------------------------------------------------------------- parser
 
+def cmd_app(a):
+    from .app import launcher, shortcut
+    if a.action == "install":
+        for p in shortcut.install():
+            print("Added: " + p)
+        where = {"mac": "your Applications folder (and Launchpad)", "windows": "the Start menu and your desktop"}
+        print(f"Open Build in Public from {where.get(os_name(), 'your app menu')}.")
+        return
+    if a.action == "uninstall":
+        for p in shortcut.uninstall():
+            print("Removed: " + p)
+        return
+    if a.action == "status":
+        info = launcher.running()
+        print("App: " + (shortcut.installed() or "not installed (buildinpublic app install)"))
+        print("Running: " + (f"yes, http://127.0.0.1:{info['port']}/" if info else "no"))
+        print("Start at login: " + ("on" if shortcut.login_enabled() else "off"))
+        return
+    sys.exit(launcher.run(no_open=a.no_open, background=a.background, port=a.port))
+
+
 def cmd_menu(a) -> None:
     from . import menu
     menu.run(main)
@@ -369,6 +418,9 @@ def main(argv=None):
     utf8_output()
     if argv is None:
         argv = sys.argv[1:]
+    if argv[:2] == ["ideas", "host"]:  # started by the browser with arguments argparse can't know
+        from .ideas import host
+        sys.exit(host.run(argv[2:]))
     if not argv or argv[0] in ("?", "help?", "-?", "-h", "--help"):  # show every command, not usage text
         argv = ["menu"]
     p = argparse.ArgumentParser(prog="buildinpublic", description="Build Your Product in Public: journal every AI coding session and turn it into posts.")
@@ -467,6 +519,20 @@ def main(argv=None):
     s = sub.add_parser("schedule", help="install / remove / status of background jobs")
     s.add_argument("action", nargs="?", choices=["install", "remove", "status"], default="status")
     s.set_defaults(fn=cmd_schedule)
+
+    from .ideas import commands as ideas_commands
+    ideas_commands.register(sub)
+    s = sub.add_parser("update", help="check GitHub for a new version and install it (keeps your data)")
+    s.add_argument("--check", action="store_true", help="only check, don't install")
+    s.add_argument("--yes", action="store_true", help="install without asking")
+    s.set_defaults(fn=cmd_update)
+    s = sub.add_parser("app", aliases=["dashboard"],
+                       help="open the Build in Public app (dashboard with Bip); install: add it to Applications / Start menu")
+    s.add_argument("action", nargs="?", choices=["open", "install", "uninstall", "status"], default="open")
+    s.add_argument("--no-open", action="store_true", help="start it without opening a window")
+    s.add_argument("--background", action="store_true", help="start quietly (used at login)")
+    s.add_argument("--port", type=int)
+    s.set_defaults(fn=cmd_app)
 
     a = p.parse_args(argv)
     if a.cmd == "config" and a.action == "set" and (not a.key or a.value is None):

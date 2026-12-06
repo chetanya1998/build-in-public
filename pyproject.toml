@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "build-in-public"
-version = "0.3.0"
+version = "0.4.0"
 description = "Your build-in-public content strategist: journals every AI coding session (Claude Code, Codex, Antigravity) across all projects and turns it into posts."
 readme = "README.md"
 license = { text = "MIT" }
@@ -32,12 +32,16 @@ Homepage = "https://chetanya1998.github.io/build-in-public/"
 Repository = "https://github.com/chetanya1998/build-in-public"
 
 [tool.setuptools]
-packages = ["buildinpublic", "buildinpublic.skills"]
+packages = ["buildinpublic", "buildinpublic.app", "buildinpublic.ideas", "buildinpublic.skills"]
 
 [tool.setuptools.package-dir]
 buildinpublic = "src/buildinpublic"
+"buildinpublic.app" = "src/buildinpublic/app"
+"buildinpublic.ideas" = "src/buildinpublic/ideas"
 "buildinpublic.skills" = "skills"
 
 [tool.setuptools.package-data]
 buildinpublic = ["templates/*"]
+"buildinpublic.app" = ["static/*", "static/img/*"]
+"buildinpublic.ideas" = ["extension/*", "extension/img/*"]
 "buildinpublic.skills" = ["build-in-public/*", "build-in-public/**/*"]

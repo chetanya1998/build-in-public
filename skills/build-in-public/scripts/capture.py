@@ -292,13 +292,18 @@ def cmd_browser(a, repo, day):
                 page.goto(url, wait_until="networkidle", timeout=20000)
                 raw = f"{cid}-browser-{slug(url.split('//')[-1])}-{name}-raw.png"
                 page.screenshot(path=str(d / raw), full_page=a.full_page)
-                framed = raw.replace("-raw.png", ".png")
-                files[name] = raw if a.no_frame or frame_png(d / raw, d / framed, "" if name == "mobile" else url) else framed
+                files[name] = raw
             except Exception as e:
                 print(f"skip {name}: {e}", file=sys.stderr)
             finally:
                 page.close()
         browser.close()
+    # Frame only after the browser above is closed: Playwright's sync API can't start a
+    # second session inside the first, so framing in the loop always failed silently.
+    for name, raw in list(files.items()):
+        framed = raw.replace("-raw.png", ".png")
+        if not a.no_frame and not frame_png(d / raw, d / framed, "" if name == "mobile" else url):
+            files[name] = framed
     if not files:
         sys.exit(f"Couldn't load {url}. Is the app running?")
     m = load_manifest(repo, day)
