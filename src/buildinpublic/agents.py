@@ -122,7 +122,12 @@ def classify(code: int, output: str) -> tuple[str, str]:
         return "usage", "It's signed in but out of usage for now. Check your plan."
     if SIGNED_OUT.search(said):
         return "signed_out", "It isn't signed in. Press Sign in and finish its own sign-in."
-    return "error", (said.splitlines()[-1][:200] if said else f"It stopped with code {code}.")
+    lines = [l.strip() for l in said.splitlines() if l.strip()]
+    # the line that says what failed, not the tail of a stack trace or a closing brace
+    line = next((l for l in lines if re.search(r"error|failed|not found|denied|ENOENT", l, re.I)), lines[0] if lines else "")
+    if "ENOENT" in line or "spawn" in line:
+        return "error", "It's installed but can't start (a file it needs is missing). Reinstalling it usually fixes this."
+    return "error", (line[:200] if line else f"It stopped with code {code}.")
 
 
 def test(key: str, run=subprocess.run, timeout: int = 120) -> dict:

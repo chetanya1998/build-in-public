@@ -76,6 +76,9 @@ class Detect(Base):
                  (1, "You've hit your usage limit", "usage"), (2, "segfault", "error"), (0, "Bonjour", "error")]
         for code, out, want in cases:
             self.assertEqual(agents.classify(code, out)[0], want, out)
+        crash = "Error: spawn /x/codex ENOENT\n    at ChildProcess._handle.onexit (node:internal)\n  code: 'ENOENT'\n}"
+        self.assertIn("can't start", agents.classify(1, crash)[1])
+        self.assertEqual(agents.classify(1, "Traceback\nValueError: bad config\n}")[1], "ValueError: bad config")
 
 
 class Test(Base):
